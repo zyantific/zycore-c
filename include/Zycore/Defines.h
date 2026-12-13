@@ -363,6 +363,14 @@
 #endif
 
 #if defined(ZYAN_MSVC)
+#   define ZYAN_FORCE_INLINE static __forceinline
+#elif defined(ZYAN_GCC) || defined(ZYAN_CLANG)
+#   define ZYAN_FORCE_INLINE static inline __attribute__((always_inline))
+#else
+#   define ZYAN_FORCE_INLINE ZYAN_INLINE
+#endif
+
+#if defined(ZYAN_MSVC)
 #   define ZYAN_NOINLINE __declspec(noinline)
 #elif defined(ZYAN_GCC) || defined(ZYAN_CLANG)
 #   define ZYAN_NOINLINE __attribute__((noinline))
