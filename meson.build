@@ -1,7 +1,7 @@
 project(
   'Zycore',
   'c',
-  version: '1.5.2',
+  version: '1.6.0',
   license: 'MIT',
   license_files: 'LICENSE',
   meson_version: '>=1.3',
