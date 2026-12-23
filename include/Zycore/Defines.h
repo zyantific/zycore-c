@@ -393,7 +393,19 @@
 /**
  * Runtime debug assertion.
  */
-#if defined(ZYAN_NO_LIBC)
+#if defined(ZYAN_NO_LIBC) && defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL) && defined(ZYAN_DEBUG)
+    // Declared here, because a build with `/kernel` can lack `<wdm.h>` of the Windows Driver Kit.
+    // The code 7, here and in `ZYAN_UNREACHABLE`, is `FAST_FAIL_FATAL_APP_EXIT` of `<winnt.h>`,
+    // which this build does not include.
+#   if defined(__cplusplus)
+    extern "C" {
+#   endif
+        __declspec(noreturn) void __fastfail(unsigned int);
+#   if defined(__cplusplus)
+    }
+#   endif
+#   define ZYAN_ASSERT(condition) ((condition) ? (void)0 : __fastfail(7))
+#elif defined(ZYAN_NO_LIBC)
 #   define ZYAN_ASSERT(condition) (void)(condition)
 #elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
 #   include <wdm.h>
@@ -444,10 +456,10 @@
 #   else
 #       define ZYAN_UNREACHABLE for(;;)
 #   endif
+#elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
+#   define ZYAN_UNREACHABLE __fastfail(7)
 #elif defined(ZYAN_NO_LIBC)
 #   define ZYAN_UNREACHABLE for(;;)
-#elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
-#   define ZYAN_UNREACHABLE { __fastfail(0); for(;;){} }
 #else
 #   include <stdlib.h>
 #   define ZYAN_UNREACHABLE { assert(0); abort(); }
