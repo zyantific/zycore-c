@@ -251,67 +251,6 @@ ZYCORE_EXPORT ZyanStatus ZyanListInitCustomBuffer(ZyanList* list, ZyanUSize elem
 ZYCORE_EXPORT ZyanStatus ZyanListDestroy(ZyanList* list);
 
 /* ---------------------------------------------------------------------------------------------- */
-/* Duplication                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
-
-#ifndef ZYAN_NO_LIBC
-
-/**
- * Initializes a new `ZyanList` instance by duplicating an existing list.
- *
- * @param   destination A pointer to the (uninitialized) destination `ZyanList` instance.
- * @param   source      A pointer to the source list.
- *
- * @return  A zyan status code.
- *
- * The memory for the list is dynamically allocated by the default allocator.
- *
- * Finalization with `ZyanListDestroy` is required for all instances created by this function.
- */
-ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanListDuplicate(ZyanList* destination,
-    const ZyanList* source);
-
-#endif // ZYAN_NO_LIBC
-
-/**
- * Initializes a new `ZyanList` instance by duplicating an existing list and sets a
- * custom `allocator`.
- *
- * @param   destination A pointer to the (uninitialized) destination `ZyanList` instance.
- * @param   source      A pointer to the source list.
- * @param   allocator   A pointer to a `ZyanAllocator` instance.
- *
- * @return  A zyan status code.
-
- * Finalization with `ZyanListDestroy` is required for all instances created by this function.
- */
-ZYCORE_EXPORT ZyanStatus ZyanListDuplicateEx(ZyanList* destination, const ZyanList* source,
-    ZyanAllocator* allocator);
-
-/**
- * Initializes a new `ZyanList` instance by duplicating an existing list and
- * configures it to use a custom user defined buffer with a fixed size.
- *
- * @param   destination A pointer to the (uninitialized) destination `ZyanList` instance.
- * @param   source      A pointer to the source list.
- * @param   buffer      A pointer to the buffer that is used as storage for the elements.
- * @param   capacity    The maximum capacity (number of bytes) of the buffer including the
- *                      space required for the list-nodes.
-
- *                      This function will fail, if the capacity of the buffer is not sufficient
- *                      to store all elements of the source list.
- *
- * @return  A zyan status code.
- *
- * The buffer capacity required to store `n` elements of type `T` is be calculated by:
- * `size = n * sizeof(ZyanListNode) + n * sizeof(T)`
- *
- * Finalization is not required for instances created by this function.
- */
-ZYCORE_EXPORT ZyanStatus ZyanListDuplicateCustomBuffer(ZyanList* destination,
-    const ZyanList* source, void* buffer, ZyanUSize capacity);
-
-/* ---------------------------------------------------------------------------------------------- */
 /* Item access                                                                                    */
 /* ---------------------------------------------------------------------------------------------- */
 
