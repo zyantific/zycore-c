@@ -56,20 +56,26 @@ option(ZYCORE_BUILD_TESTS
 # Forced assertions hack                                                                          #
 # =============================================================================================== #
 
+# Forced asserts edit the release flags of C++, which CMake fills in when it enables the language.
+if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
+    enable_language(CXX)
+endif ()
+
 # The code for this is adapted from how LLVM forces asserts.
 if (ZYAN_FORCE_ASSERTS)
-    set(vars
-        CMAKE_CXX_FLAGS_RELEASE
-        CMAKE_CXX_FLAGS_RELWITHDEBINFO
-        CMAKE_CXX_FLAGS_MINSIZEREL
-        CMAKE_C_FLAGS_RELEASE
-        CMAKE_C_FLAGS_RELWITHDEBINFO
-        CMAKE_C_FLAGS_MINSIZEREL)
-
-    foreach (var ${vars})
-        string (REGEX REPLACE "(^| )[/-]D *NDEBUG($| )" " " "${var}" "${${var}}")
-        set("${var}" "${${var}} -UNDEBUG" CACHE STRING "" FORCE)
-    endforeach()
+    foreach (lang C CXX)
+        # CMake gives a language its default flags when it enables the language, and a value in the cache replaces them.
+        if (CMAKE_${lang}_COMPILER_LOADED)
+            foreach (config RELEASE RELWITHDEBINFO MINSIZEREL)
+                set(var "CMAKE_${lang}_FLAGS_${config}")
+                string(REGEX REPLACE "(^| )[/-]D *NDEBUG(=[^ ]*)?($| )" " " flags "${${var}}")
+                if (NOT flags MATCHES "(^| )-UNDEBUG($| )")
+                    set(flags "${flags} -UNDEBUG")
+                endif ()
+                set("${var}" "${flags}" CACHE STRING "" FORCE)
+            endforeach ()
+        endif ()
+    endforeach ()
 endif ()
 
 # =============================================================================================== #
@@ -310,7 +316,6 @@ function (zyan_add_test test)
 endfunction ()
 
 if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
-    enable_language(CXX)
     enable_testing()
     zyan_add_test("String")
     zyan_add_test("Vector")
