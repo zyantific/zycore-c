@@ -462,6 +462,22 @@ TEST_P(VectorTestBase, BinarySearch)
     EXPECT_EQ(ZyanVectorBinarySearchEx(&m_vector, &element_in, &index,
         reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64), 1, 100),
         ZYAN_STATUS_OUT_OF_RANGE);
+
+    static const ZyanU64 elements[4] =
+    {
+        10, 20, 30, 40
+    };
+    ASSERT_EQ(ZyanVectorClear(&m_vector), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&m_vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+    const ZyanU64 element_found = 30;
+    EXPECT_EQ(ZyanVectorBinarySearch(&m_vector, &element_found, &index,
+        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64)), ZYAN_STATUS_TRUE);
+    EXPECT_EQ(index, static_cast<ZyanUSize>(2));
+    const ZyanU64 element_missing = 25;
+    EXPECT_EQ(ZyanVectorBinarySearch(&m_vector, &element_missing, &index,
+        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64)), ZYAN_STATUS_FALSE);
+    EXPECT_EQ(index, static_cast<ZyanUSize>(2));
 }
 
 TEST_P(VectorTestBase, Emplace)
@@ -485,6 +501,8 @@ TEST_P(VectorTestBase, Emplace)
         reinterpret_cast<ZyanMemberFunction>(&InitZyanU64)), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(*element_new, 1337);
     EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &m_vector, 5), 1337);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &m_vector, 6), 5);
+    EXPECT_EQ(m_vector.size, static_cast<ZyanUSize>(11));
 }
 
 TEST_P(VectorTestFilled, SwapElements)
