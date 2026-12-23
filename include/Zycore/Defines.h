@@ -37,7 +37,7 @@
 /* ============================================================================================== */
 
 /**
- * Concatenates two values using the stringify operator (`##`).
+ * Concatenates two values using the token-pasting operator (`##`).
  *
  * @param   x   The first value.
  * @param   y   The second value.
@@ -47,7 +47,7 @@
 #define ZYAN_MACRO_CONCAT(x, y) x ## y
 
 /**
- * Concatenates two values using the stringify operator (`##`) and expands the value to
+ * Concatenates two values using the token-pasting operator (`##`) and expands the value to
  *          be used in another macro.
  *
  * @param   x   The first value.
@@ -637,7 +637,8 @@
  * @return  `ZYAN_TRUE`, if the bit at index `b` is required to present the ordinal value `n` or
  *          `ZYAN_FALSE`, if not.
  *
- * Note that this macro always returns `ZYAN_FALSE` for `n == 0`.
+ * Note that this macro always returns `ZYAN_FALSE` for `n == 0` and only works for values that fit
+ * in 32 bits.
  */
 #define ZYAN_NEEDS_BIT(n, b) (((unsigned long)(n) >> (b)) > 0)
 
@@ -648,7 +649,7 @@
  *
  * @return  The number of bits required to represent the ordinal value `n`.
  *
- * Note that this macro returns `0` for `n == 0`.
+ * Note that this macro returns `0` for `n == 0` and only works for values that fit in 32 bits.
  */
 #define ZYAN_BITS_TO_REPRESENT(n) \
     ( \

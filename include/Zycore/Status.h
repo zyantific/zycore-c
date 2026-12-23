@@ -164,7 +164,7 @@ typedef ZyanU32 ZyanStatus;
     ZYAN_MAKE_STATUS(0u, ZYAN_MODULE_ZYCORE, 0x00u)
 
 /**
- * The operation failed with an generic error.
+ * The operation failed with a generic error.
  */
 #define ZYAN_STATUS_FAILED \
     ZYAN_MAKE_STATUS(1u, ZYAN_MODULE_ZYCORE, 0x01u)
