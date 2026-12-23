@@ -369,21 +369,25 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
 
     ZyanVAList arglist;
     ZYAN_VA_START(arglist, format);
+    // Formatting consumes the list, so the second pass needs a copy
+    ZyanVAList arglist_copy;
+    ZYAN_VA_COPY(arglist_copy, arglist);
 
     const ZyanUSize len = string->vector.size;
 
     ZyanI32 w = ZYAN_VSNPRINTF((char*)string->vector.data + len - 1,
         string->vector.capacity - len + 1, format, arglist);
+    ZYAN_VA_END(arglist);
     if (w < 0)
     {
-        ZYAN_VA_END(arglist);
+        ZYAN_VA_END(arglist_copy);
         return ZYAN_STATUS_FAILED;
     }
     if (w <= (ZyanI32)(string->vector.capacity - len))
     {
         string->vector.size = len + w;
 
-        ZYAN_VA_END(arglist);
+        ZYAN_VA_END(arglist_copy);
         return ZYAN_STATUS_SUCCESS;
     }
 
@@ -391,20 +395,19 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
     const ZyanStatus status = ZyanStringResize(string, string->vector.size + w - 1);
     if (!ZYAN_SUCCESS(status))
     {
-        ZYAN_VA_END(arglist);
+        ZYAN_VA_END(arglist_copy);
         return status;
     }
 
     w = ZYAN_VSNPRINTF((char*)string->vector.data + len - 1,
-        string->vector.capacity - string->vector.size + 1, format, arglist);
+        string->vector.capacity - len + 1, format, arglist_copy);
+    ZYAN_VA_END(arglist_copy);
     if (w < 0)
     {
-        ZYAN_VA_END(arglist);
         return ZYAN_STATUS_FAILED;
     }
-    ZYAN_ASSERT(w <= (ZyanI32)(string->vector.capacity - string->vector.size));
+    ZYAN_ASSERT((ZyanUSize)w <= string->vector.capacity - len);
 
-    ZYAN_VA_END(arglist);
     return ZYAN_STATUS_SUCCESS;
 }
 

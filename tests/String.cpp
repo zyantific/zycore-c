@@ -29,9 +29,12 @@
  * @brief   Tests the `ZyanString` implementation.
  */
 
+#include <string>
+
 #include <gtest/gtest.h>
 #include <Zycore/Allocator.h>
 #include <Zycore/Defines.h>
+#include <Zycore/Format.h>
 #include <Zycore/LibC.h>
 #include <Zycore/String.h>
 #include <Zycore/Types.h>
@@ -101,6 +104,23 @@ static ZyanStatus AllocatorDeallocate(
     return ZYAN_STATUS_SUCCESS;
 }
 
+/* ---------------------------------------------------------------------------------------------- */
+/* Strings and views                                                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+// The characters up to the size of the string. Expects the character at the size to be the
+// terminator, so a text that goes on behind the size fails the test
+static std::string TextOf(const ZyanString& string)
+{
+    const char* data = nullptr;
+    EXPECT_EQ(ZyanStringGetData(&string, &data), ZYAN_STATUS_SUCCESS);
+    ZyanUSize size = 0;
+    EXPECT_EQ(ZyanStringGetSize(&string, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(data[size], '\0');
+
+    return std::string(data, size);
+}
+
 /* ============================================================================================== */
 /* Tests                                                                                          */
 /* ============================================================================================== */
@@ -154,6 +174,32 @@ TEST(StringTest, InitAdvanced)
     EXPECT_EQ(string.vector.capacity, static_cast<ZyanUSize>(ZYAN_STRING_MIN_CAPACITY + 1));
     EXPECT_EQ(string.vector.element_size, sizeof(char));
     EXPECT_NE(string.vector.data, ZYAN_NULL);
+    EXPECT_EQ(ZyanStringDestroy(&string), ZYAN_STATUS_SUCCESS);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Formatting                                                                                     */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, AppendFormatGrows)
+{
+    ZyanString string;
+
+    ASSERT_EQ(ZyanStringInit(&string, 0), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanStringAppendFormat(&string, "%s-%d-%s", "first-argument-is-long-enough", 42,
+        "third"), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(string), "first-argument-is-long-enough-42-third");
+    EXPECT_EQ(ZyanStringDestroy(&string), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(StringTest, AppendFormatGrowsWithoutSpareCapacity)
+{
+    ZyanString string;
+
+    ASSERT_EQ(ZyanStringInitEx(&string, 0, ZyanAllocatorDefault(), 1, 0), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanStringAppendFormat(&string, "0123456789012345678901234567890123456789"),
+        ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(string), "0123456789012345678901234567890123456789");
     EXPECT_EQ(ZyanStringDestroy(&string), ZYAN_STATUS_SUCCESS);
 }
 
