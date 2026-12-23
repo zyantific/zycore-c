@@ -240,6 +240,23 @@ TEST(StringTest, AppendFormatKeepsTheTextOfAFullBuffer)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+/* Views and character access                                                                     */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, ViewInsideViewExHoldsCountCharacters)
+{
+    const ZyanStringView source = ViewOf("hello world");
+
+    ZyanStringView view = {};
+    ASSERT_EQ(ZyanStringViewInsideViewEx(&view, &source, 6, 5), ZYAN_STATUS_SUCCESS);
+    const char* data = nullptr;
+    EXPECT_EQ(ZyanStringViewGetData(&view, &data), ZYAN_STATUS_SUCCESS);
+    ZyanUSize size = 0;
+    EXPECT_EQ(ZyanStringViewGetSize(&view, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(std::string(data, size), "world");
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
 /* Entry point                                                                                    */
