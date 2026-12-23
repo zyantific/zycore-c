@@ -320,41 +320,6 @@ static ZyanStatus ZyanStringAppendHexU64(ZyanString* string, ZyanU64 value, Zyan
 /* ============================================================================================== */
 
 /* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
-
-//ZyanStatus ZyanStringInsertFormat(ZyanString* string, ZyanUSize index, const char* format, ...)
-//{
-//
-//}
-//
-///* ---------------------------------------------------------------------------------------------- */
-//
-//ZyanStatus ZyanStringInsertDecU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertDecS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
-
-/* ---------------------------------------------------------------------------------------------- */
 /* Appending                                                                                      */
 /* ---------------------------------------------------------------------------------------------- */
 
