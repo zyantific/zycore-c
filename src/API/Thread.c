@@ -108,11 +108,9 @@ ZyanStatus ZyanThreadGetCurrentThread(ZyanThread* thread)
 ZYAN_STATIC_ASSERT(sizeof(pthread_t) <= sizeof(ZyanUPointer));
 ZyanStatus ZyanThreadGetCurrentThreadId(ZyanThreadId* thread_id)
 {
-    const pthread_t thread = pthread_self();
-
     // `pthread_t` is an integer on some platforms and a pointer on others, and GCC warns about a
     // direct cast of a 32-bit pointer to the 64-bit id
-    *thread_id = (ZyanThreadId)(ZyanUPointer)thread;
+    *thread_id = (ZyanThreadId)(ZyanUPointer)pthread_self();
 
     return ZYAN_STATUS_SUCCESS;
 }

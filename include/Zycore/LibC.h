@@ -391,19 +391,11 @@ ZYAN_INLINE char* ZYAN_STRNCAT(char* dest, const char* src, ZyanUSize n)
 
 ZYAN_INLINE int ZYAN_STRNCMP(const char* s1, const char* s2, ZyanUSize n)
 {
-    while (n--)
+    while (n && *s1 && (*s1 == *s2))
     {
-        if (*s1 != *s2)
-        {
-            return *(const ZyanU8*)s1 - *(const ZyanU8*)s2;
-        }
-        if (!*s1)
-        {
-            return 0;
-        }
-        s1++, s2++;
+        s1++, s2++, n--;
     }
-    return 0;
+    return n ? *(const ZyanU8*)s1 - *(const ZyanU8*)s2 : 0;
 }
 
 ZYAN_INLINE char* ZYAN_STRNCPY(char* dest, const char* src, ZyanUSize n)
