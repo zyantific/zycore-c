@@ -64,6 +64,12 @@ TEST(LibCTest, StrncmpComparesTerminator)
     EXPECT_LT(ZYAN_STRNCMP("ab", "abc", 3), 0);
 }
 
+TEST(LibCTest, StrncmpStopsAtCount)
+{
+    EXPECT_EQ(ZYAN_STRNCMP("abX", "abY", 2), 0);
+    EXPECT_EQ(ZYAN_STRNCMP("abcX", "abcY", 2), 0);
+}
+
 TEST(LibCTest, StrstrFindsEmptyNeedleInEmptyHaystack)
 {
     const char haystack[] = "";
