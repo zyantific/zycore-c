@@ -84,7 +84,7 @@ static const ZyanStringView STR_SUB = ZYAN_DEFINE_STRING_VIEW("-");
 /* ---------------------------------------------------------------------------------------------- */
 
 #if ZYAN_ARCHITECTURE_WIDTH != 64
-ZyanStatus ZyanStringAppendDecU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length)
+static ZyanStatus ZyanStringAppendDecU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length)
 {
     if (!string)
     {
@@ -130,7 +130,7 @@ ZyanStatus ZyanStringAppendDecU32(ZyanString* string, ZyanU32 value, ZyanU8 padd
 }
 #endif
 
-ZyanStatus ZyanStringAppendDecU64(ZyanString* string, ZyanU64 value, ZyanU8 padding_length)
+static ZyanStatus ZyanStringAppendDecU64(ZyanString* string, ZyanU64 value, ZyanU8 padding_length)
 {
     if (!string)
     {
@@ -202,7 +202,7 @@ ZYAN_INLINE ZyanU8 ZyanHexDigitCount(ZyanU64 value)
 }
 
 #if ZYAN_ARCHITECTURE_WIDTH != 64
-ZyanStatus ZyanStringAppendHexU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length,
+static ZyanStatus ZyanStringAppendHexU32(ZyanString* string, ZyanU32 value, ZyanU8 padding_length,
     ZyanBool uppercase)
 {
     if (!string)
@@ -258,7 +258,7 @@ ZyanStatus ZyanStringAppendHexU32(ZyanString* string, ZyanU32 value, ZyanU8 padd
 }
 #endif
 
-ZyanStatus ZyanStringAppendHexU64(ZyanString* string, ZyanU64 value, ZyanU8 padding_length,
+static ZyanStatus ZyanStringAppendHexU64(ZyanString* string, ZyanU64 value, ZyanU8 padding_length,
     ZyanBool uppercase)
 {
     if (!string)
@@ -320,41 +320,6 @@ ZyanStatus ZyanStringAppendHexU64(ZyanString* string, ZyanU64 value, ZyanU8 padd
 /* ============================================================================================== */
 
 /* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
-
-//ZyanStatus ZyanStringInsertFormat(ZyanString* string, ZyanUSize index, const char* format, ...)
-//{
-//
-//}
-//
-///* ---------------------------------------------------------------------------------------------- */
-//
-//ZyanStatus ZyanStringInsertDecU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertDecS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase)
-//{
-//
-//}
-//
-//ZyanStatus ZyanStringInsertHexS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-//    ZyanUSize padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanString* prefix)
-//{
-//
-//}
-
-/* ---------------------------------------------------------------------------------------------- */
 /* Appending                                                                                      */
 /* ---------------------------------------------------------------------------------------------- */
 
@@ -369,21 +334,25 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
 
     ZyanVAList arglist;
     ZYAN_VA_START(arglist, format);
+    // Formatting consumes the list, so the second pass needs a copy
+    ZyanVAList arglist_copy;
+    ZYAN_VA_COPY(arglist_copy, arglist);
 
     const ZyanUSize len = string->vector.size;
 
     ZyanI32 w = ZYAN_VSNPRINTF((char*)string->vector.data + len - 1,
         string->vector.capacity - len + 1, format, arglist);
+    ZYAN_VA_END(arglist);
     if (w < 0)
     {
-        ZYAN_VA_END(arglist);
+        ZYAN_VA_END(arglist_copy);
         return ZYAN_STATUS_FAILED;
     }
     if (w <= (ZyanI32)(string->vector.capacity - len))
     {
         string->vector.size = len + w;
 
-        ZYAN_VA_END(arglist);
+        ZYAN_VA_END(arglist_copy);
         return ZYAN_STATUS_SUCCESS;
     }
 
@@ -391,20 +360,22 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
     const ZyanStatus status = ZyanStringResize(string, string->vector.size + w - 1);
     if (!ZYAN_SUCCESS(status))
     {
-        ZYAN_VA_END(arglist);
+        // The first pass wrote the start of the text over the terminator
+        ZYCORE_STRING_NULLTERMINATE(string);
+
+        ZYAN_VA_END(arglist_copy);
         return status;
     }
 
     w = ZYAN_VSNPRINTF((char*)string->vector.data + len - 1,
-        string->vector.capacity - string->vector.size + 1, format, arglist);
+        string->vector.capacity - len + 1, format, arglist_copy);
+    ZYAN_VA_END(arglist_copy);
     if (w < 0)
     {
-        ZYAN_VA_END(arglist);
         return ZYAN_STATUS_FAILED;
     }
-    ZYAN_ASSERT(w <= (ZyanI32)(string->vector.capacity - string->vector.size));
+    ZYAN_ASSERT((ZyanUSize)w <= string->vector.capacity - len);
 
-    ZYAN_VA_END(arglist);
     return ZYAN_STATUS_SUCCESS;
 }
 

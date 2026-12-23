@@ -584,10 +584,13 @@ ZYCORE_EXPORT ZyanStatus ZyanStringSetChar(ZyanString* string, ZyanUSize index, 
  * Inserts the content of the source string in the destination string at the given `index`.
  *
  * @param   destination The destination string.
- * @param   index       The insert index.
+ * @param   index       The insert index, which is at most the length of the destination string.
+ *                      That index appends the source string.
  * @param   source      The source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize index,
     const ZyanStringView* source);
@@ -597,13 +600,16 @@ ZYCORE_EXPORT ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize ind
  * `index`.
  *
  * @param   destination         The destination string.
- * @param   destination_index   The insert index.
+ * @param   destination_index   The insert index, which is at most the length of the destination
+ *                              string. That index appends the characters.
  * @param   source              The source string.
  * @param   source_index        The index of the first character to be inserted from the source
  *                              string.
  * @param   count               The number of chars to insert from the source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_index,
     const ZyanStringView* source, ZyanUSize source_index, ZyanUSize count);
@@ -619,6 +625,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize d
  * @param   source      The source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppend(ZyanString* destination, const ZyanStringView* source);
 
@@ -631,6 +639,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppend(ZyanString* destination, const ZyanStr
  * @param   count           The number of chars to append from the source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* source,
     ZyanUSize source_index, ZyanUSize count);
@@ -723,6 +733,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack,
  *          zyan status code, if an error occured.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index);
@@ -743,6 +755,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack,
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index, ZyanUSize index, ZyanUSize count);
@@ -772,8 +786,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPos(const ZyanStringView* haystack,
  * @param   needle      The sub-string to search for.
  * @param   found_index A pointer to a variable that receives the index of the first occurrence of
  *                      `needle`.
- * @param   index       The start index.
- * @param   count       The maximum number of characters to iterate, beginning from the start
+ * @param   index       The index behind the last character of the range to search in.
+ * @param   count       The number of characters in the range, which are the characters in front of
  *                      `index`.
  *
  * @return  `ZYAN_STATUS_TRUE`, if the needle was found, `ZYAN_STATUS_FALSE`, if not, or another
@@ -797,6 +811,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosEx(const ZyanStringView* haystack,
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index);
@@ -809,14 +825,16 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack,
  * @param   needle      The sub-string to search for.
  * @param   found_index A pointer to a variable that receives the index of the first occurrence of
  *                      `needle`.
- * @param   index       The start index.
- * @param   count       The maximum number of characters to iterate, beginning from the start
+ * @param   index       The index behind the last character of the range to search in.
+ * @param   count       The number of characters in the range, which are the characters in front of
  *                      `index`.
  *
  * @return  `ZYAN_STATUS_TRUE`, if the needle was found, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index, ZyanUSize index, ZyanUSize count);
@@ -841,6 +859,9 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack,
  *
  * @return  `ZYAN_STATUS_TRUE`, if the strings are equal, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
+ *
+ * Characters compare as unsigned values. If one string is a prefix of the other one, the shorter
+ * string is the lower one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2,
     ZyanI32* result);
@@ -861,6 +882,10 @@ ZYCORE_EXPORT ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanS
  *
  * @return  `ZYAN_STATUS_TRUE`, if the strings are equal, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
+ *
+ * This function ignores the case of the ASCII letters alone. Characters compare as unsigned values,
+ * uppercase letters as their lowercase form. If one string is a prefix of the other one, the
+ * shorter string is the lower one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2,
     ZyanI32* result);
@@ -875,9 +900,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const Zyan
  * @param   string      A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCase(ZyanString* string);
 
@@ -889,9 +911,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCase(ZyanString* string);
  * @param   count   The number of characters to convert, beginning from the start `index`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCaseEx(ZyanString* string, ZyanUSize index,
     ZyanUSize count);
@@ -902,9 +921,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCaseEx(ZyanString* string, ZyanUSize i
  * @param   string      A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCase(ZyanString* string);
 
@@ -916,9 +932,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCase(ZyanString* string);
  * @param   count   The number of characters to convert, beginning from the start `index`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize index,
     ZyanUSize count);
@@ -935,8 +948,7 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize i
  *
  * @return  A zyan status code.
  *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
+ * If the string grows, the new characters are uninitialized until the caller writes them.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size);
 
@@ -947,9 +959,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size);
  * @param   capacity    The new minimum capacity of the string.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacity);
 
@@ -959,9 +968,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacit
  * @param   string  A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringShrinkToFit(ZyanString* string);
 

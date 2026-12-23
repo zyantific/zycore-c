@@ -44,6 +44,163 @@
       ZYAN_ASSERT(*(char*)((ZyanU8*)(string)->vector.data + (string)->vector.size - 1) == '\0');
 
 /* ============================================================================================== */
+/* Internal functions                                                                             */
+/* ============================================================================================== */
+
+/**
+ * Checks, if a range of characters lies in front of the terminating '\0' character.
+ *
+ * @param   size    The vector size of the string, which counts the terminating '\0' character.
+ * @param   index   The start index of the range.
+ * @param   count   The number of characters in the range.
+ *
+ * @return  `ZYAN_TRUE`, if the range lies in front of the terminating '\0' character or
+ *          `ZYAN_FALSE`, if not.
+ */
+static ZyanBool ZyanStringIsRangeInside(ZyanUSize size, ZyanUSize index, ZyanUSize count)
+{
+    // `index + count` could wrap. The first comparison keeps `size - count` from doing so
+    return (count < size) && (index < size - count);
+}
+
+/**
+ * Maps the ASCII letters 'A' to 'Z' to lowercase and returns each other character unchanged.
+ *
+ * @param   c   The character.
+ *
+ * @return  The mapped character as an unsigned value.
+ */
+static unsigned char ZyanStringMapToLower(char c)
+{
+    return (unsigned char)(((c >= 'A') && (c <= 'Z')) ? (c | 32) : c);
+}
+
+/**
+ * Checks, if two character sequences of the same length match.
+ *
+ * @param   a           The first sequence.
+ * @param   b           The second sequence.
+ * @param   length      The length of both sequences, which is at least 1.
+ * @param   ignore_case `ZYAN_TRUE` to ignore the case of the ASCII letters.
+ *
+ * @return  `ZYAN_TRUE`, if the sequences match or `ZYAN_FALSE`, if not.
+ */
+static ZyanBool ZyanStringMatches(const char* a, const char* b, ZyanUSize length,
+    ZyanBool ignore_case)
+{
+    if (!ignore_case)
+    {
+        // Most positions of a search differ in the first character, so this test saves the call
+        return (*a == *b) && (ZYAN_MEMCMP(a, b, length) == 0);
+    }
+
+    for (ZyanUSize i = 0; i < length; ++i)
+    {
+        if (ZyanStringMapToLower(a[i]) != ZyanStringMapToLower(b[i]))
+        {
+            return ZYAN_FALSE;
+        }
+    }
+
+    return ZYAN_TRUE;
+}
+
+/**
+ * Searches for the first occurrence of `needle` in a range of the `haystack`.
+ *
+ * @param   haystack    The string to search in.
+ * @param   needle      The sub-string to search for.
+ * @param   found_index Receives the index of the first match or `-1`, if there is none.
+ * @param   index       The start index of the range.
+ * @param   count       The number of characters in the range.
+ * @param   ignore_case `ZYAN_TRUE` to ignore the case of the ASCII letters.
+ *
+ * @return  `ZYAN_STATUS_TRUE`, if the needle was found, `ZYAN_STATUS_FALSE`, if not, or another
+ *          zyan status code, if an error occurred.
+ */
+static ZyanStatus ZyanStringFindFirst(const ZyanStringView* haystack, const ZyanStringView* needle,
+    ZyanISize* found_index, ZyanUSize index, ZyanUSize count, ZyanBool ignore_case)
+{
+    if (!haystack || !needle || !found_index)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    // Don't allow access to the terminating '\0' character
+    if (!ZyanStringIsRangeInside(haystack->string.vector.size, index, count))
+    {
+        return ZYAN_STATUS_OUT_OF_RANGE;
+    }
+
+    *found_index = -1;
+
+    const char* const h = (const char*)haystack->string.vector.data;
+    const char* const n = (const char*)needle->string.vector.data;
+    const ZyanUSize length = needle->string.vector.size - 1;
+    if (!length || (count < length))
+    {
+        return ZYAN_STATUS_FALSE;
+    }
+
+    // The whole match lies inside the range, so the last position is `length` in front of its end
+    for (ZyanUSize i = index; i <= index + count - length; ++i)
+    {
+        if (ZyanStringMatches(h + i, n, length, ignore_case))
+        {
+            *found_index = (ZyanISize)i;
+            return ZYAN_STATUS_TRUE;
+        }
+    }
+
+    return ZYAN_STATUS_FALSE;
+}
+
+/**
+ * Compares two strings by the first character that differs. If one string is a prefix of the other
+ * one, the shorter string is the lower one.
+ *
+ * @param   s1          The first string to compare.
+ * @param   s2          The second string to compare.
+ * @param   result      Receives `0`, if the strings are equal, `-1`, if `s1` is lower than `s2`, or
+ *                      `1`, if `s1` is greater than `s2`.
+ * @param   ignore_case `ZYAN_TRUE` to ignore the case of the ASCII letters.
+ *
+ * @return  `ZYAN_STATUS_TRUE`, if the strings are equal, `ZYAN_STATUS_FALSE`, if not, or another
+ *          zyan status code, if an error occurred.
+ */
+static ZyanStatus ZyanStringOrder(const ZyanStringView* s1, const ZyanStringView* s2,
+    ZyanI32* result, ZyanBool ignore_case)
+{
+    if (!s1 || !s2)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    const char* const a = (const char*)s1->string.vector.data;
+    const char* const b = (const char*)s2->string.vector.data;
+    for (ZyanUSize i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
+    {
+        const unsigned char c1 = ignore_case ? ZyanStringMapToLower(a[i]) : (unsigned char)a[i];
+        const unsigned char c2 = ignore_case ? ZyanStringMapToLower(b[i]) : (unsigned char)b[i];
+        if (c1 != c2)
+        {
+            *result = (c1 < c2) ? -1 : 1;
+            return ZYAN_STATUS_FALSE;
+        }
+    }
+
+    if (s1->string.vector.size == s2->string.vector.size)
+    {
+        *result = 0;
+        return ZYAN_STATUS_TRUE;
+    }
+
+    // The shorter string is a prefix of the longer one
+    *result = (s1->string.vector.size < s2->string.vector.size) ? -1 : 1;
+    return ZYAN_STATUS_FALSE;
+}
+
+/* ============================================================================================== */
 /* Exported functions                                                                             */
 /* ============================================================================================== */
 
@@ -267,13 +424,13 @@ ZyanStatus ZyanStringViewInsideViewEx(ZyanStringView* view, const ZyanStringView
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    if (index + count >= source->string.vector.size)
+    if (!ZyanStringIsRangeInside(source->string.vector.size, index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
     view->string.vector.data = (void*)((char*)source->string.vector.data + index);
-    view->string.vector.size = count;
+    view->string.vector.size = count + 1;
 
     return ZYAN_STATUS_SUCCESS;
 }
@@ -293,7 +450,7 @@ ZyanStatus ZyanStringViewInsideBuffer(ZyanStringView* view, const char* string)
 
 ZyanStatus ZyanStringViewInsideBufferEx(ZyanStringView* view, const char* buffer, ZyanUSize length)
 {
-    if (!view || !buffer || !length)
+    if (!view || !buffer)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
@@ -341,14 +498,13 @@ ZyanStatus ZyanStringGetChar(const ZyanStringView* string, ZyanUSize index, char
     }
 
     // Don't allow direct access to the terminating '\0' character
-    if (index + 1 >= string->string.vector.size)
+    if (!ZyanStringIsRangeInside(string->string.vector.size, index, 1))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
-    const char* chr;
-    ZYAN_CHECK(ZyanVectorGetPointer(&string->string.vector, index, (const void**)&chr));
-    *value = *chr;
+    // The constructors of a view set no `element_size`, which `ZyanVectorGetPointer` reads
+    *value = ((const char*)string->string.vector.data)[index];
 
     return ZYAN_STATUS_SUCCESS;
 }
@@ -434,7 +590,7 @@ ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_ind
     }
 
     // Don't allow access to the terminating '\0' character
-    if (source_index + count >= source->string.vector.size)
+    if (!ZyanStringIsRangeInside(source->string.vector.size, source_index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -475,7 +631,7 @@ ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* sou
     }
 
     // Don't allow access to the terminating '\0' character
-    if (source_index + count >= source->string.vector.size)
+    if (!ZyanStringIsRangeInside(source->string.vector.size, source_index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -501,7 +657,7 @@ ZyanStatus ZyanStringDelete(ZyanString* string, ZyanUSize index, ZyanUSize count
     }
 
     // Don't allow removal of the terminating '\0' character
-    if (index + count >= string->vector.size)
+    if (!ZyanStringIsRangeInside(string->vector.size, index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -566,55 +722,7 @@ ZyanStatus ZyanStringLPos(const ZyanStringView* haystack, const ZyanStringView* 
 ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    if (!haystack || !needle || !found_index)
-    {
-        return ZYAN_STATUS_INVALID_ARGUMENT;
-    }
-
-    // Don't allow access to the terminating '\0' character
-    if (index + count >= haystack->string.vector.size)
-    {
-        return ZYAN_STATUS_OUT_OF_RANGE;
-    }
-
-    if ((haystack->string.vector.size == 1) || (needle->string.vector.size == 1) ||
-        (haystack->string.vector.size < needle->string.vector.size))
-    {
-        *found_index = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* s = (const char*)haystack->string.vector.data + index;
-    const char* b = (const char*)needle->string.vector.data;
-    for (; s + 1 < (const char*)haystack->string.vector.data + haystack->string.vector.size; ++s)
-    {
-        if (*s != *b)
-        {
-            continue;
-        }
-        const char* a = s;
-        for (;;)
-        {
-            if ((ZyanUSize)(a - (const char*)haystack->string.vector.data) > index + count)
-            {
-                *found_index = -1;
-                return ZYAN_STATUS_FALSE;
-            }
-            if (*b == 0)
-            {
-                *found_index = (ZyanISize)(s - (const char*)haystack->string.vector.data);
-                return ZYAN_STATUS_TRUE;
-            }
-            if (*a++ != *b++)
-            {
-                break;
-            }
-        }
-        b = (char*)needle->string.vector.data;
-    }
-
-    *found_index = -1;
-    return ZYAN_STATUS_FALSE;
+    return ZyanStringFindFirst(haystack, needle, found_index, index, count, ZYAN_FALSE);
 }
 
 ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack, const ZyanStringView* needle,
@@ -631,61 +739,7 @@ ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
-    if (!haystack || !needle || !found_index)
-    {
-        return ZYAN_STATUS_INVALID_ARGUMENT;
-    }
-
-    // Don't allow access to the terminating '\0' character
-    if (index + count >= haystack->string.vector.size)
-    {
-        return ZYAN_STATUS_OUT_OF_RANGE;
-    }
-
-    if ((haystack->string.vector.size == 1) || (needle->string.vector.size == 1) ||
-        (haystack->string.vector.size < needle->string.vector.size))
-    {
-        *found_index = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* s = (const char*)haystack->string.vector.data + index;
-    const char* b = (const char*)needle->string.vector.data;
-    for (; s + 1 < (const char*)haystack->string.vector.data + haystack->string.vector.size; ++s)
-    {
-        if ((*s != *b) && ((*s ^ 32) != *b))
-        {
-            continue;
-        }
-        const char* a = s;
-        for (;;)
-        {
-            if ((ZyanUSize)(a - (const char*)haystack->string.vector.data) > index + count)
-            {
-                *found_index = -1;
-                return ZYAN_STATUS_FALSE;
-            }
-            if (*b == 0)
-            {
-                *found_index = (ZyanISize)(s - (const char*)haystack->string.vector.data);
-                return ZYAN_STATUS_TRUE;
-            }
-            const char c1 = *a++;
-            const char c2 = *b++;
-            if ((c1 != c2) && ((c1 ^ 32) != c2))
-            {
-                break;
-            }
-        }
-        b = (char*)needle->string.vector.data;
-    }
-
-    *found_index = -1;
-    return ZYAN_STATUS_FALSE;
+    return ZyanStringFindFirst(haystack, needle, found_index, index, count, ZYAN_TRUE);
 }
 
 ZyanStatus ZyanStringRPos(const ZyanStringView* haystack, const ZyanStringView* needle,
@@ -770,10 +824,6 @@ ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
     if (!haystack || !needle || !found_index)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
@@ -797,7 +847,7 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
     const char* b = (const char*)needle->string.vector.data + needle->string.vector.size - 2;
     for (; s >= (const char*)haystack->string.vector.data; --s)
     {
-        if ((*s != *b) && ((*s ^ 32) != *b))
+        if (ZyanStringMapToLower(*s) != ZyanStringMapToLower(*b))
         {
             continue;
         }
@@ -814,9 +864,7 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
                 *found_index = -1;
                 return ZYAN_STATUS_FALSE;
             }
-            const char c1 = *a--;
-            const char c2 = *b--;
-            if ((c1 != c2) && ((c1 ^ 32) != c2))
+            if (ZyanStringMapToLower(*a--) != ZyanStringMapToLower(*b--))
             {
                 break;
             }
@@ -834,98 +882,12 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
 
 ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2, ZyanI32* result)
 {
-    if (!s1 || !s2)
-    {
-        return ZYAN_STATUS_INVALID_ARGUMENT;
-    }
-
-    if (s1->string.vector.size < s2->string.vector.size)
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-    if (s1->string.vector.size > s2->string.vector.size)
-    {
-        *result =  1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* const a = (char*)s1->string.vector.data;
-    const char* const b = (char*)s2->string.vector.data;
-    ZyanUSize i;
-    for (i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
-    {
-        if (a[i] == b[i])
-        {
-            continue;
-        }
-        break;
-    }
-
-    if (a[i] == b[i])
-    {
-        *result = 0;
-        return ZYAN_STATUS_TRUE;
-    }
-
-    if ((a[i] | 32) < (b[i] | 32))
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    *result = 1;
-    return ZYAN_STATUS_FALSE;
+    return ZyanStringOrder(s1, s2, result, ZYAN_FALSE);
 }
 
 ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2, ZyanI32* result)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
-    if (!s1 || !s2)
-    {
-        return ZYAN_STATUS_INVALID_ARGUMENT;
-    }
-
-    if (s1->string.vector.size < s2->string.vector.size)
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-    if (s1->string.vector.size > s2->string.vector.size)
-    {
-        *result =  1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* const a = (char*)s1->string.vector.data;
-    const char* const b = (char*)s2->string.vector.data;
-    ZyanUSize i;
-    for (i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
-    {
-        if ((a[i] == b[i]) || ((a[i] ^ 32) == b[i]))
-        {
-            continue;
-        }
-        break;
-    }
-
-    if (a[i] == b[i])
-    {
-        *result = 0;
-        return ZYAN_STATUS_TRUE;
-    }
-
-    if ((a[i] | 32) < (b[i] | 32))
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    *result = 1;
-    return ZYAN_STATUS_FALSE;
+    return ZyanStringOrder(s1, s2, result, ZYAN_TRUE);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -1025,6 +987,12 @@ ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
+    // The vector size counts the terminating '\0' character, so `size + 1` must not wrap
+    if (size == (ZyanUSize)-1)
+    {
+        return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+    }
+
     ZYAN_CHECK(ZyanVectorResize(&string->vector, size + 1));
     ZYCORE_STRING_NULLTERMINATE(string);
 
@@ -1038,7 +1006,10 @@ ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacity)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    return ZyanVectorReserve(&string->vector, capacity);
+    // The vector counts the terminating '\0' character. The largest capacity goes to it unchanged
+    // and fails there, because `capacity + 1` would wrap to 0 and succeed
+    return ZyanVectorReserve(&string->vector,
+        (capacity == (ZyanUSize)-1) ? capacity : capacity + 1);
 }
 
 ZyanStatus ZyanStringShrinkToFit(ZyanString* string)

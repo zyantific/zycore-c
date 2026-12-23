@@ -70,109 +70,6 @@ ZYAN_INLINE ZyanU64 ZyanAbsI64(ZyanI64 x)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-/* Insertion                                                                                      */
-/* ---------------------------------------------------------------------------------------------- */
-
-/**
- * Inserts formatted text in the destination string at the given `index`.
- *
- * @param   string  The destination string.
- * @param   index   The insert index.
- * @param   format  The format string.
- * @param   ...     The format arguments.
- *
- * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
- */
-ZYAN_PRINTF_ATTR(3, 4)
-ZYCORE_EXPORT ZyanStatus ZyanStringInsertFormat(ZyanString* string, ZyanUSize index,
-    const char* format, ...);
-
-/* ---------------------------------------------------------------------------------------------- */
-
-/**
- * Formats the given unsigned ordinal `value` to its decimal text-representation and
- * inserts it to the `string`.
- *
- * @param   string          A pointer to the `ZyanString` instance.
- * @param   index           The insert index.
- * @param   value           The value.
- * @param   padding_length  Padds the converted value with leading zeros, if the number of chars is
- *                          less than the `padding_length`.
- *
- * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
- */
-ZYCORE_EXPORT ZyanStatus ZyanStringInsertDecU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-    ZyanU8 padding_length);
-
-/**
- * Formats the given signed ordinal `value` to its decimal text-representation and
- * inserts it to the `string`.
- *
- * @param   string          A pointer to the `ZyanString` instance.
- * @param   index           The insert index.
- * @param   value           The value.
- * @param   padding_length  Padds the converted value with leading zeros, if the number of chars is
- *                          less than the `padding_length`.
- * @param   force_sign      Set `ZYAN_TRUE`, to force printing of the `+` sign for positive numbers.
- * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
- *
- * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
- */
-ZYCORE_EXPORT ZyanStatus ZyanStringInsertDecS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-    ZyanU8 padding_length, ZyanBool force_sign, const ZyanString* prefix);
-
-/**
- * Formats the given unsigned ordinal `value` to its hexadecimal text-representation and
- * inserts it to the `string`.
- *
- * @param   string          A pointer to the `ZyanString` instance.
- * @param   index           The insert index.
- * @param   value           The value.
- * @param   padding_length  Padds the converted value with leading zeros, if the number of chars is
- *                          less than the `padding_length`.
- * @param   uppercase       Set `ZYAN_TRUE` to use uppercase letters ('A'-'F') instead of lowercase
- *                          ones ('a'-'f').
- *
- * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
- */
-ZYCORE_EXPORT ZyanStatus ZyanStringInsertHexU(ZyanString* string, ZyanUSize index, ZyanU64 value,
-    ZyanU8 padding_length, ZyanBool uppercase);
-
-/**
- * Formats the given signed ordinal `value` to its hexadecimal text-representation and
- * inserts it to the `string`.
- *
- * @param   string          A pointer to the `ZyanString` instance.
- * @param   index           The insert index.
- * @param   value           The value.
- * @param   padding_length  Padds the converted value with leading zeros, if the number of chars is
- *                          less than the `padding_length`.
- * @param   uppercase       Set `ZYAN_TRUE` to use uppercase letters ('A'-'F') instead of lowercase
- *                          ones ('a'-'f').
- * @param   force_sign      Set `ZYAN_TRUE`, to force printing of the `+` sign for positive numbers.
- * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
- *
- * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
- */
-ZYCORE_EXPORT ZyanStatus ZyanStringInsertHexS(ZyanString* string, ZyanUSize index, ZyanI64 value,
-    ZyanU8 padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanString* prefix);
-
-/* ---------------------------------------------------------------------------------------------- */
 /* Appending                                                                                      */
 /* ---------------------------------------------------------------------------------------------- */
 
@@ -186,9 +83,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringInsertHexS(ZyanString* string, ZyanUSize inde
  * @param   ...     The format arguments.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYAN_PRINTF_ATTR(2, 3)
 ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanStringAppendFormat(
@@ -208,9 +102,6 @@ ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanStringAppendFormat(
  *                          less than the `padding_length`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value,
     ZyanU8 padding_length);
@@ -228,8 +119,9 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value,
  *
  * @return  A zyan status code.
  *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
+ * The behavior of this function is undefined, if `prefix` is a view into the `string`.
+ *
+ * If this function fails, the `string` can hold the sign and the `prefix` without the number.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool force_sign, const ZyanStringView* prefix);
@@ -246,9 +138,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecS(ZyanString* string, ZyanI64 value,
  *                          ones ('a'-'f').
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value,
     ZyanU8 padding_length, ZyanBool uppercase);
@@ -268,8 +157,9 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value,
  *
  * @return  A zyan status code.
  *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
+ * The behavior of this function is undefined, if `prefix` is a view into the `string`.
+ *
+ * If this function fails, the `string` can hold the sign and the `prefix` without the number.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanStringView* prefix);
