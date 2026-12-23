@@ -118,6 +118,10 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value,
  * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `prefix` is a view into the `string`.
+ *
+ * If this function fails, the `string` can hold the sign and the `prefix` without the number.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool force_sign, const ZyanStringView* prefix);
@@ -152,6 +156,10 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value,
  * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `prefix` is a view into the `string`.
+ *
+ * If this function fails, the `string` can hold the sign and the `prefix` without the number.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanStringView* prefix);

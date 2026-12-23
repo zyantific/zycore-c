@@ -584,10 +584,13 @@ ZYCORE_EXPORT ZyanStatus ZyanStringSetChar(ZyanString* string, ZyanUSize index, 
  * Inserts the content of the source string in the destination string at the given `index`.
  *
  * @param   destination The destination string.
- * @param   index       The insert index.
+ * @param   index       The insert index, which is at most the length of the destination string.
+ *                      That index appends the source string.
  * @param   source      The source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize index,
     const ZyanStringView* source);
@@ -597,13 +600,16 @@ ZYCORE_EXPORT ZyanStatus ZyanStringInsert(ZyanString* destination, ZyanUSize ind
  * `index`.
  *
  * @param   destination         The destination string.
- * @param   destination_index   The insert index.
+ * @param   destination_index   The insert index, which is at most the length of the destination
+ *                              string. That index appends the characters.
  * @param   source              The source string.
  * @param   source_index        The index of the first character to be inserted from the source
  *                              string.
  * @param   count               The number of chars to insert from the source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_index,
     const ZyanStringView* source, ZyanUSize source_index, ZyanUSize count);
@@ -619,6 +625,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize d
  * @param   source      The source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppend(ZyanString* destination, const ZyanStringView* source);
 
@@ -631,6 +639,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppend(ZyanString* destination, const ZyanStr
  * @param   count           The number of chars to append from the source string.
  *
  * @return  A zyan status code.
+ *
+ * The behavior of this function is undefined, if `source` is a view into the `destination` string.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* source,
     ZyanUSize source_index, ZyanUSize count);
@@ -922,6 +932,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize i
  * @param   size    The new size of the string.
  *
  * @return  A zyan status code.
+ *
+ * If the string grows, the new characters are uninitialized until the caller writes them.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size);
 
