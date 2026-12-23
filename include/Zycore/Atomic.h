@@ -85,13 +85,13 @@ typedef struct ZyanAtomicPointer_
  * @copydoc ZyanAtomicIncrement
  */
 #define ZYAN_ATOMIC_INCREMENT(destination) \
-    ZyanAtomicIncrement((ZyanAtomicPointer*)&(destination));
+    ZyanAtomicIncrement((ZyanAtomicPointer*)&(destination))
 
 /**
  * @copydoc ZyanAtomicDecrement
  */
 #define ZYAN_ATOMIC_DECREMENT(destination) \
-    ZyanAtomicDecrement((ZyanAtomicPointer*)&(destination));
+    ZyanAtomicDecrement((ZyanAtomicPointer*)&(destination))
 
 /* ---------------------------------------------------------------------------------------------- */
 /* 32-bit                                                                                         */
@@ -107,13 +107,13 @@ typedef struct ZyanAtomicPointer_
  * @copydoc ZyanAtomicIncrement
  */
 #define ZYAN_ATOMIC_INCREMENT32(destination) \
-    ZyanAtomicIncrement32((ZyanAtomic32*)&(destination));
+    ZyanAtomicIncrement32((ZyanAtomic32*)&(destination))
 
 /**
  * @copydoc ZyanAtomicDecrement
  */
 #define ZYAN_ATOMIC_DECREMENT32(destination) \
-    ZyanAtomicDecrement32((ZyanAtomic32*)&(destination));
+    ZyanAtomicDecrement32((ZyanAtomic32*)&(destination))
 
 /* ---------------------------------------------------------------------------------------------- */
 /* 64-bit                                                                                         */
@@ -129,13 +129,13 @@ typedef struct ZyanAtomicPointer_
  * @copydoc ZyanAtomicIncrement
  */
 #define ZYAN_ATOMIC_INCREMENT64(destination) \
-    ZyanAtomicIncrement64((ZyanAtomic64*)&(destination));
+    ZyanAtomicIncrement64((ZyanAtomic64*)&(destination))
 
 /**
  * @copydoc ZyanAtomicDecrement
  */
 #define ZYAN_ATOMIC_DECREMENT64(destination) \
-    ZyanAtomicDecrement64((ZyanAtomic64*)&(destination));
+    ZyanAtomicDecrement64((ZyanAtomic64*)&(destination))
 
 /* ---------------------------------------------------------------------------------------------- */
 

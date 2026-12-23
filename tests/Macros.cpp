@@ -32,6 +32,7 @@
 #include <atomic>
 
 #include <gtest/gtest.h>
+#include <Zycore/Atomic.h>
 #include <Zycore/Defines.h>
 #include <Zycore/List.h>
 #include <Zycore/String.h>
@@ -148,6 +149,45 @@ TEST(MacrosTest, MutableLoopChangesElements)
     EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU32, &vector, 2), 13u);
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+// GCC and Clang can call an atomic runtime for these operations on a 32-bit target, and neither
+// build file links one
+#if defined(ZYAN_MSVC) || ZYAN_ARCHITECTURE_WIDTH == 64
+
+TEST(MacrosTest, AtomicCounter64CrossesHalves)
+{
+    ZyanU64 counter = 0xFFFFFFFF;
+
+    EXPECT_EQ(ZYAN_ATOMIC_INCREMENT64(counter), 0x100000000u);
+    EXPECT_EQ(counter, 0x100000000u);
+
+    EXPECT_EQ(ZYAN_ATOMIC_DECREMENT64(counter), 0xFFFFFFFFu);
+    EXPECT_EQ(counter, 0xFFFFFFFFu);
+}
+
+#endif
+
+TEST(MacrosTest, AtomicCounter32ReachesZeroInCondition)
+{
+    ZyanU32 counter = 1;
+    EXPECT_EQ(ZYAN_ATOMIC_INCREMENT32(counter), 2u);
+
+    counter = 1;
+    bool reached_zero = false;
+    if (ZYAN_ATOMIC_DECREMENT32(counter) == 0)
+    {
+        reached_zero = true;
+    }
+    EXPECT_TRUE(reached_zero);
+}
+
+TEST(MacrosTest, AtomicCounterPointerSized)
+{
+    ZyanUPointer counter = 1;
+
+    EXPECT_EQ(ZYAN_ATOMIC_INCREMENT(counter), 2u);
+    EXPECT_EQ(ZYAN_ATOMIC_DECREMENT(counter), 1u);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
