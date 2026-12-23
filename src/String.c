@@ -283,7 +283,7 @@ ZyanStatus ZyanStringViewInsideViewEx(ZyanStringView* view, const ZyanStringView
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    if (index + count >= source->string.vector.size)
+    if ((count >= source->string.vector.size) || (index >= source->string.vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -450,7 +450,8 @@ ZyanStatus ZyanStringInsertEx(ZyanString* destination, ZyanUSize destination_ind
     }
 
     // Don't allow access to the terminating '\0' character
-    if (source_index + count >= source->string.vector.size)
+    if ((count >= source->string.vector.size) ||
+        (source_index >= source->string.vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -491,7 +492,8 @@ ZyanStatus ZyanStringAppendEx(ZyanString* destination, const ZyanStringView* sou
     }
 
     // Don't allow access to the terminating '\0' character
-    if (source_index + count >= source->string.vector.size)
+    if ((count >= source->string.vector.size) ||
+        (source_index >= source->string.vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -517,7 +519,7 @@ ZyanStatus ZyanStringDelete(ZyanString* string, ZyanUSize index, ZyanUSize count
     }
 
     // Don't allow removal of the terminating '\0' character
-    if (index + count >= string->vector.size)
+    if ((count >= string->vector.size) || (index >= string->vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -588,7 +590,7 @@ ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack, const ZyanStringView
     }
 
     // Don't allow access to the terminating '\0' character
-    if (index + count >= haystack->string.vector.size)
+    if ((count >= haystack->string.vector.size) || (index >= haystack->string.vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -636,7 +638,7 @@ ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack, const ZyanStringVie
     }
 
     // Don't allow access to the terminating '\0' character
-    if (index + count >= haystack->string.vector.size)
+    if ((count >= haystack->string.vector.size) || (index >= haystack->string.vector.size - count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -964,6 +966,12 @@ ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size)
     if (!string)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    // The vector size counts the terminating '\0' character, so `size + 1` must not wrap
+    if (size == (ZyanUSize)-1)
+    {
+        return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
     }
 
     ZYAN_CHECK(ZyanVectorResize(&string->vector, size + 1));

@@ -437,6 +437,91 @@ TEST(StringTest, ReserveCountsTheTerminator)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+/* Ranges and sizes                                                                               */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, ViewInsideViewExRejectsARangeBehindTheEnd)
+{
+    const ZyanStringView source = ViewOf("hello world");
+
+    ZyanStringView view = {};
+    EXPECT_EQ(ZyanStringViewInsideViewEx(&view, &source, 6, 6), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ZyanStringViewInsideViewEx(&view, &source, 1, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+}
+
+TEST(StringTest, InsertExRejectsARangeBehindTheEnd)
+{
+    char buffer[16];
+    ZyanString string = FixedString(buffer, "hello");
+    const ZyanStringView source = ViewOf("world");
+
+    EXPECT_EQ(ZyanStringInsertEx(&string, 1, &source, 1, 5), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ZyanStringInsertEx(&string, 1, &source, 1, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(TextOf(string), "hello");
+
+    EXPECT_EQ(ZyanStringInsertEx(&string, 1, &source, 1, 4), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(string), "horldello");
+}
+
+TEST(StringTest, AppendExRejectsARangeBehindTheEnd)
+{
+    char buffer[16];
+    ZyanString string = FixedString(buffer, "hello");
+    const ZyanStringView source = ViewOf("world");
+
+    EXPECT_EQ(ZyanStringAppendEx(&string, &source, 1, 5), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ZyanStringAppendEx(&string, &source, 1, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(TextOf(string), "hello");
+
+    EXPECT_EQ(ZyanStringAppendEx(&string, &source, 1, 4), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(string), "helloorld");
+}
+
+TEST(StringTest, DeleteRejectsARangeBehindTheEnd)
+{
+    char buffer[16];
+    ZyanString string = FixedString(buffer, "hello");
+
+    EXPECT_EQ(ZyanStringDelete(&string, 2, 4), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ZyanStringDelete(&string, 2, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(TextOf(string), "hello");
+
+    EXPECT_EQ(ZyanStringDelete(&string, 2, 3), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(string), "he");
+}
+
+TEST(StringTest, LPosExRejectsARangeBehindTheEnd)
+{
+    const ZyanStringView haystack = ViewOf("hello");
+    const ZyanStringView needle = ViewOf("l");
+
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, needle, 1, 5).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, needle, 1, SIZE_MAX).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, needle, SIZE_MAX - 1, 3).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, needle, 0, 5), FoundAt(2));
+
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, needle, 1, 5).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, needle, 1, SIZE_MAX).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, needle, SIZE_MAX - 1, 3).first,
+        ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, needle, 0, 5), FoundAt(2));
+}
+
+TEST(StringTest, ResizeRejectsTheLargestSize)
+{
+    char buffer[16];
+    ZyanString string = FixedString(buffer, "hello");
+
+    EXPECT_EQ(ZyanStringResize(&string, SIZE_MAX), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(TextOf(string), "hello");
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
 /* Entry point                                                                                    */
