@@ -29,7 +29,10 @@
  * @brief   Tests the `ZyanVector` implementation.
  */
 
-#include <time.h>
+#include <iterator>
+#include <map>
+#include <stdint.h>
+#include <stdlib.h>
 #include <gtest/gtest.h>
 #include <Zycore/Comparison.h>
 #include <Zycore/Vector.h>
@@ -64,7 +67,7 @@ protected:
                 reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), ZYAN_STATUS_SUCCESS);
         } else
         {
-            m_buffer.reserve(m_test_size);
+            m_buffer.resize(m_test_size);
             ASSERT_EQ(ZyanVectorInitCustomBuffer(&m_vector, sizeof(ZyanU64), m_buffer.data(),
                 m_test_size, reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), 
                 ZYAN_STATUS_SUCCESS);
@@ -92,10 +95,6 @@ protected:
     {
         VectorTestBase::SetUp();
 
-        if (m_has_fixed_capacity)
-        {
-            m_buffer.resize(m_test_size);
-        }
         for (ZyanU64 i = 0; i < m_test_size; ++i)
         {
             ASSERT_EQ(ZyanVectorPushBack(&m_vector, &i), ZYAN_STATUS_SUCCESS);
@@ -132,6 +131,76 @@ static ZyanStatus InitZyanU64(ZyanU64* object)
 static void FreeZyanU16(ZyanU16* object)
 {
     *object = 0;
+}
+
+/**
+ * @brief   A destructor for objects that point to a `ZyanUSize` counter. Increments the counter.
+ *
+ * @param   object  A pointer to the object.
+ */
+static void CountDestructorCall(void* object)
+{
+    ++**static_cast<ZyanUSize**>(object);
+}
+
+/**
+ * @brief   A constructor for `ZyanU64` objects that changes the object and fails.
+ *
+ * @param   object  A pointer to the object.
+ *
+ * @return  `ZYAN_STATUS_FAILED`.
+ */
+static ZyanStatus FailConstructor(void* object)
+{
+    *static_cast<ZyanU64*>(object) = 0xDEAD;
+    return ZYAN_STATUS_FAILED;
+}
+
+/**
+ * @brief   A `reallocate()` function that fails.
+ *
+ * @return  `ZYAN_STATUS_NOT_ENOUGH_MEMORY`.
+ */
+static ZyanStatus FailReallocate(ZyanAllocator*, void**, ZyanUSize, ZyanUSize)
+{
+    return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+}
+
+/**
+ * @brief   An allocator without memory that keeps the capacity of the last `reallocate()` request.
+ */
+struct RecordingAllocator
+{
+    ZyanAllocator base;
+    ZyanUSize requested;
+};
+
+/**
+ * @brief   The `allocate()` function of the `RecordingAllocator`.
+ *
+ * @param   allocator   A pointer to the `ZyanAllocator` instance.
+ * @param   p           Receives `allocator`, a pointer without memory for the elements.
+ *
+ * @return  A zyan status code.
+ */
+static ZyanStatus AllocateNothing(ZyanAllocator* allocator, void** p, ZyanUSize, ZyanUSize)
+{
+    *p = allocator;
+    return ZYAN_STATUS_SUCCESS;
+}
+
+/**
+ * @brief   The `reallocate()` function of the `RecordingAllocator`. Records the request and fails.
+ *
+ * @param   allocator   A pointer to the `ZyanAllocator` instance.
+ * @param   n           The requested capacity.
+ *
+ * @return  `ZYAN_STATUS_NOT_ENOUGH_MEMORY`.
+ */
+static ZyanStatus RecordReallocate(ZyanAllocator* allocator, void**, ZyanUSize, ZyanUSize n)
+{
+    reinterpret_cast<RecordingAllocator*>(allocator)->requested = n;
+    return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
 }
 
 /* ============================================================================================== */
@@ -255,29 +324,237 @@ TEST(VectorTest, TestGrowingAndShrinking)
     ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 0,
         reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), ZYAN_STATUS_SUCCESS);
 
-    for (ZyanU64 i = 0; i < 100; ++i)
+    // The capacity while the vector grows, by the smallest size that has it
+    const std::map<ZyanUSize, ZyanUSize> growing =
     {
-        ZyanUSize expected_capacity = vector.capacity;
-        if (expected_capacity < (i + 1))
-        {
-            expected_capacity = (expected_capacity + 1) * vector.growth_factor;
-        }
-        ASSERT_EQ(ZyanVectorPushBack(&vector, &i), ZYAN_STATUS_SUCCESS);
-        ASSERT_EQ(vector.capacity, expected_capacity);
+        { 1, 1 }, { 2, 4 }, { 5, 10 }, { 11, 22 }, { 23, 46 }, { 47, 94 }, { 95, 190 }
+    };
+    for (ZyanUSize size = 1; size <= 100; ++size)
+    {
+        const ZyanU64 element = size;
+        ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
+
+        ZyanUSize capacity;
+        ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+        ASSERT_EQ(capacity, std::prev(growing.upper_bound(size))->second) << "size " << size;
     }
 
-    for (ZyanU64 i = 100; i > 0; --i)
+    // The capacity while the vector shrinks, by the largest size that has it
+    const std::map<ZyanUSize, ZyanUSize> shrinking =
     {
-        const auto index = static_cast<ZyanUSize>(i - 1);
+        { 0, 1 }, { 2, 4 }, { 5, 10 }, { 11, 22 }, { 23, 46 }, { 47, 94 }, { 99, 190 }
+    };
+    for (ZyanUSize size = 100; size-- > 0;)
+    {
+        ASSERT_EQ(ZyanVectorDelete(&vector, size), ZYAN_STATUS_SUCCESS);
 
-        ZyanUSize expected_capacity = vector.capacity;
-        if ((vector.shrink_threshold != 0) && (index * vector.shrink_threshold < vector.capacity))
-        {
-            expected_capacity = ZYAN_MAX(1, (ZyanUSize)(index * vector.growth_factor));
-        }
-        ASSERT_EQ(ZyanVectorDelete(&vector, index), ZYAN_STATUS_SUCCESS);
-        ASSERT_EQ(vector.capacity, expected_capacity);
+        ZyanUSize capacity;
+        ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+        ASSERT_EQ(capacity, shrinking.lower_bound(size)->second) << "size " << size;
     }
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedShrinkDestroysElementsOnce)
+{
+    ZyanAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanUSize*), 16, &CountDestructorCall, &allocator,
+        2, 4), ZYAN_STATUS_SUCCESS);
+
+    ZyanUSize count = 0;
+    ZyanUSize* const element = &count;
+    ASSERT_EQ(ZyanVectorResizeEx(&vector, 8, &element), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorClear(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(count, static_cast<ZyanUSize>(8));
+}
+
+TEST(VectorTest, ReserveRejectsWrappedSize)
+{
+    static const ZyanU64 elements[2] =
+    {
+        1, 2
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 2, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorReserve(&vector, SIZE_MAX / 8 + 2), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize capacity;
+    ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(capacity, static_cast<ZyanUSize>(2));
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 0), 1);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 1), 2);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, InitRejectsWrappedSize)
+{
+    ZyanVector vector;
+    EXPECT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), SIZE_MAX / 8 + 2, nullptr),
+        ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+}
+
+TEST(VectorTest, ResizeRejectsWrappedCapacity)
+{
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU32), 0, nullptr), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorResize(&vector, SIZE_MAX / 2 + 1), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(0));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, DeleteRangeRejectsWrappedRange)
+{
+    static const ZyanU64 elements[4] =
+    {
+        1, 2, 3, 4
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 8, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorDeleteRange(&vector, 2, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(4));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)
+{
+    ZyanAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU64), 16, nullptr, &allocator, 2, 4),
+        ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorResize(&vector, 8), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorClear(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(8));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, WrappedGrowthRequestsRoomForElements)
+{
+    RecordingAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator.base, &AllocateNothing, &RecordReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    // The largest size whose product with the growth factor 255 does not wrap
+    const ZyanUSize limit = SIZE_MAX / 255;
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU8), limit + 3, nullptr, &allocator.base,
+        255, 1), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorResize(&vector, limit + 3), ZYAN_STATUS_SUCCESS);
+
+    const ZyanU8 element = 0;
+    EXPECT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    EXPECT_EQ(ZyanVectorInsertRange(&vector, limit + 3, &element, 1),
+        ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    void* element_new;
+    EXPECT_EQ(ZyanVectorEmplace(&vector, &element_new, nullptr), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    EXPECT_EQ(ZyanVectorPopBack(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 2);
+
+    EXPECT_EQ(ZyanVectorDelete(&vector, limit + 1), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 1);
+
+    // The vector is not destroyed, because its data pointer does not come from the heap
+}
+
+TEST(VectorTest, FindInEmptyVector)
+{
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 0, nullptr), ZYAN_STATUS_SUCCESS);
+
+    const ZyanU64 element = 1337;
+    ZyanISize index = 0;
+    EXPECT_EQ(ZyanVectorFind(&vector, &element, &index,
+        reinterpret_cast<ZyanEqualityComparison>(&ZyanEqualsNumeric64)), ZYAN_STATUS_FALSE);
+    EXPECT_EQ(index, -1);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, EmptyRangeChangesNothing)
+{
+    static const ZyanU64 elements[4] =
+    {
+        1, 2, 3, 4
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 8, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorDeleteRange(&vector, 2, 0), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanVectorInsertRange(&vector, 2, &elements, 0), ZYAN_STATUS_SUCCESS);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(4));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedConstructorRestoresElements)
+{
+    static const ZyanU64 elements[3] =
+    {
+        1, 2, 3
+    };
+
+    ZyanU64 buffer[4];
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitCustomBuffer(&vector, sizeof(ZyanU64), &buffer,
+        ZYAN_ARRAY_LENGTH(buffer), nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    void* element_new;
+    EXPECT_EQ(ZyanVectorEmplaceEx(&vector, 0, &element_new, &FailConstructor),
+        ZYAN_STATUS_FAILED);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(3));
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 0), 1);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 1), 2);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 2), 3);
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
@@ -392,16 +669,12 @@ TEST_P(VectorTestFilled, Delete)
     {
         const ZyanU64 element_out = ZYAN_VECTOR_GET(ZyanU64, &m_vector, i);
 
-        if ((i >= half) && (i < half + count))
-        {
-            EXPECT_EQ(element_out, i + count);
-        } else
         if (i < half)
         {
             EXPECT_EQ(element_out, i);
         } else
         {
-            EXPECT_EQ(element_out, i - count);
+            EXPECT_EQ(element_out, i + count);
         }
     }
 }
@@ -463,6 +736,22 @@ TEST_P(VectorTestBase, BinarySearch)
     EXPECT_EQ(ZyanVectorBinarySearchEx(&m_vector, &element_in, &index,
         reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64), 1, 100),
         ZYAN_STATUS_OUT_OF_RANGE);
+
+    static const ZyanU64 elements[4] =
+    {
+        10, 20, 30, 40
+    };
+    ASSERT_EQ(ZyanVectorClear(&m_vector), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&m_vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+    const ZyanU64 element_found = 30;
+    EXPECT_EQ(ZyanVectorBinarySearch(&m_vector, &element_found, &index,
+        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64)), ZYAN_STATUS_TRUE);
+    EXPECT_EQ(index, static_cast<ZyanUSize>(2));
+    const ZyanU64 element_missing = 25;
+    EXPECT_EQ(ZyanVectorBinarySearch(&m_vector, &element_missing, &index,
+        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64)), ZYAN_STATUS_FALSE);
+    EXPECT_EQ(index, static_cast<ZyanUSize>(2));
 }
 
 TEST_P(VectorTestBase, Emplace)
@@ -528,8 +817,8 @@ INSTANTIATE_TEST_SUITE_P(Param, VectorTestFilled, ::testing::Values(false, true)
 
 int main(int argc, char **argv)
 {
-    time_t t;
-    srand(static_cast<unsigned>(time(&t)));
+    // A constant seed repeats the elements of `BinarySearch` in each run
+    srand(1337);
 
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();

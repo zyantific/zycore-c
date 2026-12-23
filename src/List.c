@@ -76,13 +76,16 @@ static ZyanStatus ZyanListAllocateNode(ZyanList* list, ZyanListNode** node)
             list->first_unused = (*node)->next;
         } else
         {
-            const ZyanUSize size = list->size * (sizeof(ZyanListNode) + list->element_size);
-            if (size + (sizeof(ZyanListNode) + list->element_size) > list->capacity)
+            // Each node starts with two pointers, so its address has to be aligned for them. The
+            // last node needs no padding behind it
+            const ZyanUSize node_size = sizeof(ZyanListNode) + list->element_size;
+            const ZyanUSize offset = list->size * ZYAN_ALIGN_UP(node_size, sizeof(void*));
+            if (offset + node_size > list->capacity)
             {
                 return ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE;
             }
 
-            *node = (ZyanListNode*)((ZyanU8*)list->buffer + size);
+            *node = (ZyanListNode*)((ZyanU8*)list->buffer + offset);
         }
     }
 
@@ -115,6 +118,43 @@ static ZyanStatus ZyanListDeallocateNode(ZyanList* list, ZyanListNode* node)
     }
 
     return ZYAN_STATUS_SUCCESS;
+}
+
+/**
+ * Unlinks a node from the list, destroys its data and frees its memory.
+ *
+ * @param   list    A pointer to the `ZyanList` instance.
+ * @param   node    A pointer to the `ZyanListNode` struct.
+ *
+ * @return  A zyan status code.
+ */
+static ZyanStatus ZyanListRemoveNode(ZyanList* list, ZyanListNode* node)
+{
+    ZYAN_ASSERT(list);
+    ZYAN_ASSERT(node);
+
+    if (node->prev)
+    {
+        node->prev->next = node->next;
+    } else
+    {
+        list->head = node->next;
+    }
+    if (node->next)
+    {
+        node->next->prev = node->prev;
+    } else
+    {
+        list->tail = node->prev;
+    }
+    --list->size;
+
+    if (list->destructor)
+    {
+        list->destructor(ZYCORE_LIST_GET_NODE_DATA(node));
+    }
+
+    return ZyanListDeallocateNode(list, node);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -210,12 +250,6 @@ ZyanStatus ZyanListDestroy(ZyanList* list)
 
     return ZYAN_STATUS_SUCCESS;
 }
-
-/* ---------------------------------------------------------------------------------------------- */
-/* Duplication                                                                                    */
-/* ---------------------------------------------------------------------------------------------- */
-
-
 
 /* ---------------------------------------------------------------------------------------------- */
 /* Item access                                                                                    */
@@ -406,7 +440,12 @@ ZyanStatus ZyanListEmplaceBack(ZyanList* list, void** item, ZyanMemberFunction c
     *item = ZYCORE_LIST_GET_NODE_DATA(node);
     if (constructor)
     {
-        constructor(*item);
+        const ZyanStatus status = constructor(*item);
+        if (!ZYAN_SUCCESS(status))
+        {
+            ZYAN_CHECK(ZyanListDeallocateNode(list, node));
+            return status;
+        }
     }
 
     if (!list->head)
@@ -438,7 +477,12 @@ ZyanStatus ZyanListEmplaceFront(ZyanList* list, void** item, ZyanMemberFunction 
     *item = ZYCORE_LIST_GET_NODE_DATA(node);
     if (constructor)
     {
-        constructor(*item);
+        const ZyanStatus status = constructor(*item);
+        if (!ZYAN_SUCCESS(status))
+        {
+            ZYAN_CHECK(ZyanListDeallocateNode(list, node));
+            return status;
+        }
     }
 
     if (!list->head)
@@ -525,16 +569,30 @@ ZyanStatus ZyanListPopFront(ZyanList* list)
 
 ZyanStatus ZyanListRemove(ZyanList* list, const ZyanListNode* node)
 {
-    ZYAN_UNUSED(list);
-    ZYAN_UNUSED(node);
-    return ZYAN_STATUS_SUCCESS;
+    if (!list || !node)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    return ZyanListRemoveNode(list, (ZyanListNode*)node);
 }
 
 ZyanStatus ZyanListRemoveRange(ZyanList* list, const ZyanListNode* first, const ZyanListNode* last)
 {
-    ZYAN_UNUSED(list);
-    ZYAN_UNUSED(first);
-    ZYAN_UNUSED(last);
+    if (!list || !first || !last)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    const ZyanListNode* const end = last->next;
+    ZyanListNode* node = (ZyanListNode*)first;
+    while (node != end)
+    {
+        ZyanListNode* const next = node->next;
+        ZYAN_CHECK(ZyanListRemoveNode(list, node));
+        node = next;
+    }
+
     return ZYAN_STATUS_SUCCESS;
 }
 

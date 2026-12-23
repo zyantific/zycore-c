@@ -30,6 +30,24 @@ if tests_req
     ),
     protocol: 'gtest',
   )
+  test(
+    'bitset',
+    executable(
+      'test_bitset',
+      'Bitset.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
+  test(
+    'list',
+    executable(
+      'test_list',
+      'List.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
 endif
 
 summary(

@@ -80,6 +80,10 @@ typedef ZyanI32 (*ZyanComparison)(const void* left, const void* right);
  *
  * @param   name    The name of the function.
  * @param   type    The name of the integral data-type.
+ *
+ * The function takes pointers to `type`, so its type differs from `ZyanEqualityComparison`, and a
+ * call through a pointer that was cast to `ZyanEqualityComparison` is undefined behavior. Write a
+ * comparison function for `ZyanVectorFind` with `const void*` parameters and convert them inside.
  */
 #define ZYAN_DECLARE_EQUALITY_COMPARISON(name, type) \
     ZyanBool name(const type* left, const type* right) \
@@ -97,6 +101,10 @@ typedef ZyanI32 (*ZyanComparison)(const void* left, const void* right);
  * @param   name        The name of the function.
  * @param   type        The name of the integral data-type.
  * @param   field_name  The name of the struct field.
+ *
+ * The function takes pointers to `type`, so its type differs from `ZyanEqualityComparison`, and a
+ * call through a pointer that was cast to `ZyanEqualityComparison` is undefined behavior. Write a
+ * comparison function for `ZyanVectorFind` with `const void*` parameters and convert them inside.
  */
 #define ZYAN_DECLARE_EQUALITY_COMPARISON_FOR_FIELD(name, type, field_name) \
     ZyanBool name(const type* left, const type* right) \
@@ -116,6 +124,10 @@ typedef ZyanI32 (*ZyanComparison)(const void* left, const void* right);
  *
  * @param   name    The name of the function.
  * @param   type    The name of the integral data-type.
+ *
+ * The function takes pointers to `type`, so its type differs from `ZyanComparison`, and a call
+ * through a pointer that was cast to `ZyanComparison` is undefined behavior. Write a comparison
+ * function for `ZyanVectorBinarySearch` with `const void*` parameters and convert them inside.
  */
 #define ZYAN_DECLARE_COMPARISON(name, type) \
     ZyanI32 name(const type* left, const type* right) \
@@ -141,6 +153,10 @@ typedef ZyanI32 (*ZyanComparison)(const void* left, const void* right);
  * @param   name        The name of the function.
  * @param   type        The name of the integral data-type.
  * @param   field_name  The name of the struct field.
+ *
+ * The function takes pointers to `type`, so its type differs from `ZyanComparison`, and a call
+ * through a pointer that was cast to `ZyanComparison` is undefined behavior. Write a comparison
+ * function for `ZyanVectorBinarySearch` with `const void*` parameters and convert them inside.
  */
 #define ZYAN_DECLARE_COMPARISON_FOR_FIELD(name, type, field_name) \
     ZyanI32 name(const type* left, const type* right) \
@@ -168,6 +184,9 @@ typedef ZyanI32 (*ZyanComparison)(const void* left, const void* right);
 /* ---------------------------------------------------------------------------------------------- */
 /* Default equality comparison functions                                                          */
 /* ---------------------------------------------------------------------------------------------- */
+
+// These functions take pointers to their value type and not `const void*`, so they are no
+// `ZyanEqualityComparison` functions. See `ZYAN_DECLARE_EQUALITY_COMPARISON`.
 
 /**
  * Defines a default equality comparison function for pointer values.
@@ -238,6 +257,9 @@ ZYAN_INLINE ZYAN_DECLARE_EQUALITY_COMPARISON(ZyanEqualsNumeric64, ZyanU64)
 /* ---------------------------------------------------------------------------------------------- */
 /* Default comparison functions                                                                   */
 /* ---------------------------------------------------------------------------------------------- */
+
+// These functions take pointers to their value type and not `const void*`, so they are no
+// `ZyanComparison` functions. See `ZYAN_DECLARE_COMPARISON`.
 
 /**
  * Defines a default comparison function for pointer values.
