@@ -49,6 +49,21 @@ auto cvt_string_view(const ZyanStringView *sv)
     return std::string_view{buf, len};
 }
 
+static ZyanStatus FailReallocate(ZyanAllocator*, void**, ZyanUSize, ZyanUSize)
+{
+    return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+}
+
+static int deallocations = 0;
+
+static ZyanStatus CountDeallocate(ZyanAllocator*, void* p, ZyanUSize element_size, ZyanUSize n)
+{
+    ++deallocations;
+
+    ZyanAllocator* const allocator = ZyanAllocatorDefault();
+    return allocator->deallocate(allocator, p, element_size, n);
+}
+
 /* ============================================================================================== */
 /* Tests                                                                                          */
 /* ============================================================================================== */
@@ -219,6 +234,43 @@ TEST(DashArg, BoolArgsAreNoUnnamedArgs)
     ASSERT_EQ(cvt_string_view(&arg->value), "file");
 
     ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
+}
+
+TEST(DashArg, FailedGrowthReleasesTheVector)
+{
+    // The vector starts with room for `argc` entries, so the third flag makes it grow.
+    const char* argv[]
+    {
+        "./test", "-abc"
+    };
+
+    ZyanArgParseDefinition args[]
+    {
+        {"-a", ZYAN_TRUE, ZYAN_FALSE},
+        {"-b", ZYAN_TRUE, ZYAN_FALSE},
+        {"-c", ZYAN_TRUE, ZYAN_FALSE},
+        {nullptr, ZYAN_FALSE, ZYAN_FALSE}
+    };
+
+    ZyanArgParseConfig cfg
+    {
+        argv, // argv
+        2,    // argc
+        0,    // min_unnamed_args
+        0,    // max_unnamed_args
+        args  // args
+    };
+
+    ZyanAllocator allocator;
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate,
+        FailReallocate, CountDeallocate)));
+    deallocations = 0;
+
+    ZyanVector parsed;
+    ZYAN_MEMSET(&parsed, 0, sizeof(parsed));
+    auto status = ZyanArgParseEx(&cfg, &parsed, nullptr, &allocator);
+    ASSERT_EQ(status, ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    ASSERT_EQ(deallocations, 1);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
