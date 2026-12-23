@@ -31,6 +31,15 @@ if tests_req
     protocol: 'gtest',
   )
   test(
+    'api',
+    executable(
+      'test_api',
+      'API.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
+  test(
     'libc',
     executable(
       'test_libc',
