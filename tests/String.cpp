@@ -420,7 +420,7 @@ TEST(StringTest, CompareOrdersByUnsignedCharacters)
 TEST(StringTest, CompareIIgnoresTheCaseOfLettersAlone)
 {
     EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("["), ViewOf("{")), LOWER);
-    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("aBc"), ViewOf("AbC")), EQUAL);
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("aBz"), ViewOf("AbZ")), EQUAL);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
