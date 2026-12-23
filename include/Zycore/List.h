@@ -137,15 +137,15 @@ typedef struct ZyanList_
  */
 #define ZYAN_LIST_INITIALIZER \
     { \
-        /* allocator        */ ZYAN_NULL, \
+        /* allocator        */ 0, \
         /* size             */ 0, \
         /* element_size     */ 0, \
-        /* head             */ ZYAN_NULL, \
-        /* destructor       */ ZYAN_NULL, \
-        /* tail             */ ZYAN_NULL, \
-        /* buffer           */ ZYAN_NULL, \
+        /* destructor       */ 0, \
+        /* head             */ 0, \
+        /* tail             */ 0, \
+        /* buffer           */ 0, \
         /* capacity         */ 0, \
-        /* first_unused     */ ZYAN_NULL \
+        /* first_unused     */ 0 \
     }
 
 /* ---------------------------------------------------------------------------------------------- */

@@ -33,7 +33,10 @@
 
 #include <gtest/gtest.h>
 #include <Zycore/Defines.h>
+#include <Zycore/List.h>
+#include <Zycore/String.h>
 #include <Zycore/Types.h>
+#include <Zycore/Vector.h>
 
 /* ============================================================================================== */
 /* Enums and types                                                                                */
@@ -94,6 +97,44 @@ TEST(MacrosTest, AlignAcceptsAtomicOperand)
 
     EXPECT_EQ(ZYAN_ALIGN_DOWN(value, 0x1000u), 0x1000u);
     EXPECT_EQ(ZYAN_ALIGN_UP(value, 0x1000u), 0x2000u);
+}
+
+// No test reads these two objects. The compiler rejects an initializer that is no valid C++.
+[[maybe_unused]] static ZyanList   g_list   = ZYAN_LIST_INITIALIZER;
+[[maybe_unused]] static ZyanString g_string = ZYAN_STRING_INITIALIZER;
+
+TEST(MacrosTest, StaticStringViewReadsBack)
+{
+    static const ZyanStringView view = ZYAN_DEFINE_STRING_VIEW("abc");
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanStringViewGetSize(&view, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, 3u);
+
+    const char* data;
+    ASSERT_EQ(ZyanStringViewGetData(&view, &data), ZYAN_STATUS_SUCCESS);
+    EXPECT_STREQ(data, "abc");
+}
+
+TEST(MacrosTest, MutableLoopChangesElements)
+{
+    ZyanVector vector = ZYAN_VECTOR_INITIALIZER;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU32), 3, nullptr), ZYAN_STATUS_SUCCESS);
+    for (const ZyanU32 value : { 1u, 2u, 3u })
+    {
+        ASSERT_EQ(ZyanVectorPushBack(&vector, &value), ZYAN_STATUS_SUCCESS);
+    }
+
+    ZYAN_VECTOR_FOREACH_MUTABLE(ZyanU32, &vector, item,
+    {
+        *item += 10;
+    })
+
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU32, &vector, 0), 11u);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU32, &vector, 1), 12u);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU32, &vector, 2), 13u);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
