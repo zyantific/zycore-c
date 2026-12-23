@@ -176,6 +176,51 @@ TEST(DashArg, MixedBoolAndValueArgs)
     ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
 }
 
+TEST(DashArg, BoolArgsAreNoUnnamedArgs)
+{
+    const char* argv[]
+    {
+        "./test", "-v", "file"
+    };
+
+    ZyanArgParseDefinition args[]
+    {
+        {"-v", ZYAN_TRUE, ZYAN_FALSE},
+        {nullptr, ZYAN_FALSE, ZYAN_FALSE}
+    };
+
+    ZyanArgParseConfig cfg
+    {
+        argv, // argv
+        3,    // argc
+        1,    // min_unnamed_args
+        1,    // max_unnamed_args
+        args  // args
+    };
+
+    ZyanVector parsed;
+    ZYAN_MEMSET(&parsed, 0, sizeof(parsed));
+    auto status = ZyanArgParse(&cfg, &parsed, nullptr);
+    ASSERT_EQ(status, ZYAN_STATUS_SUCCESS);
+
+    ZyanUSize size;
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorGetSize(&parsed, &size)));
+    ASSERT_EQ(size, 2);
+
+    const ZyanArgParseArg* arg;
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorGetPointer(&parsed, 0, (const void**)&arg)));
+    ASSERT_NE(arg->def, nullptr);
+    ASSERT_STREQ(arg->def->name, "-v");
+    ASSERT_FALSE(arg->has_value);
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorGetPointer(&parsed, 1, (const void**)&arg)));
+    ASSERT_EQ(arg->def, nullptr);
+    ASSERT_TRUE(arg->has_value);
+    ASSERT_EQ(cvt_string_view(&arg->value), "file");
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 /* Double dash args                                                                               */
 /* ---------------------------------------------------------------------------------------------- */
