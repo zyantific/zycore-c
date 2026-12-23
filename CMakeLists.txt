@@ -70,7 +70,8 @@ endif ()
 # The code for this is adapted from how LLVM forces asserts.
 if (ZYAN_FORCE_ASSERTS)
     foreach (lang C CXX)
-        # CMake gives a language its default flags when it enables the language, and a value in the cache replaces them.
+        # CMake gives a language its default flags when it enables the language, and a value in the
+        # cache replaces them.
         if (CMAKE_${lang}_COMPILER_LOADED)
             foreach (config RELEASE RELWITHDEBINFO MINSIZEREL)
                 set(var "CMAKE_${lang}_FLAGS_${config}")
