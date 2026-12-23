@@ -14,6 +14,12 @@ project(Zycore VERSION 1.5.2.0 LANGUAGES C)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+# A parent project that adds Zycore builds no documentation by default.
+set(ZYCORE_ROOT_PROJECT OFF)
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set(ZYCORE_ROOT_PROJECT ON)
+endif ()
+
 # =============================================================================================== #
 # Overridable options                                                                             #
 # =============================================================================================== #
@@ -36,6 +42,9 @@ option(ZYAN_FORCE_ASSERTS
 option(ZYCORE_BUILD_SHARED_LIB
     "Build shared library"
     OFF)
+option(ZYCORE_BUILD_DOXYGEN
+    "Build doxygen documentation (requires Doxygen)"
+    ${ZYCORE_ROOT_PROJECT})
 option(ZYCORE_BUILD_EXAMPLES
     "Build examples"
     OFF)
@@ -233,21 +242,23 @@ install(DIRECTORY "include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # Doxygen documentation                                                                           #
 # =============================================================================================== #
 
-find_package(Doxygen)
-if (DOXYGEN_FOUND)
-    set(DOXYGEN_GENERATE_MAN YES)
-    doxygen_add_docs(ZycoreDoc "include/Zycore/" ALL)
-    install(
-        DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
-        DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
-        COMPONENT Documentation
-    )
-    install(
-        DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/man/man3/"
-        DESTINATION "${CMAKE_INSTALL_MANDIR}/man3"
-        COMPONENT Documentation
-    )
-endif()
+if (ZYCORE_BUILD_DOXYGEN)
+    find_package(Doxygen)
+    if (DOXYGEN_FOUND)
+        set(DOXYGEN_GENERATE_MAN YES)
+        doxygen_add_docs(ZycoreDoc "include/Zycore/" ALL)
+        install(
+            DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
+            DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
+            COMPONENT Documentation
+        )
+        install(
+            DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/man/man3/"
+            DESTINATION "${CMAKE_INSTALL_MANDIR}/man3"
+            COMPONENT Documentation
+        )
+    endif ()
+endif ()
 
 # =============================================================================================== #
 # Developer mode                                                                                  #
