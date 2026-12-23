@@ -428,6 +428,51 @@ TEST(VectorTest, ResizeRejectsWrappedCapacity)
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
 
+TEST(VectorTest, DeleteRangeRejectsWrappedRange)
+{
+    static const ZyanU64 elements[4] =
+    {
+        1, 2, 3, 4
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 8, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorDeleteRange(&vector, 2, SIZE_MAX), ZYAN_STATUS_OUT_OF_RANGE);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(4));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, SearchRejectsWrappedRange)
+{
+    static const ZyanU64 elements[4] =
+    {
+        1, 2, 3, 4
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 4, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    ZyanISize index_find;
+    EXPECT_EQ(ZyanVectorFindEx(&vector, &elements[2], &index_find,
+        reinterpret_cast<ZyanEqualityComparison>(&ZyanEqualsNumeric64), 2, SIZE_MAX),
+        ZYAN_STATUS_OUT_OF_RANGE);
+    ZyanUSize index_search;
+    EXPECT_EQ(ZyanVectorBinarySearchEx(&vector, &elements[2], &index_search,
+        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64), 2, SIZE_MAX),
+        ZYAN_STATUS_OUT_OF_RANGE);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
 TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)
 {
     ZyanAllocator allocator;
