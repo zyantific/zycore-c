@@ -578,13 +578,17 @@ ZyanStatus ZyanVectorSwapElements(ZyanVector* vector, ZyanUSize index_first, Zya
     {
         return ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE;
     }
+    if (index_first == index_second)
+    {
+        return ZYAN_STATUS_SUCCESS;
+    }
 
     ZYAN_ASSERT(vector->element_size);
     ZYAN_ASSERT(vector->data);
 
-    ZyanU64* const t = ZYCORE_VECTOR_OFFSET(vector, vector->size);
-    ZyanU64* const a = ZYCORE_VECTOR_OFFSET(vector, index_first);
-    ZyanU64* const b = ZYCORE_VECTOR_OFFSET(vector, index_second);
+    ZyanU8* const t = ZYCORE_VECTOR_OFFSET(vector, vector->size);
+    ZyanU8* const a = ZYCORE_VECTOR_OFFSET(vector, index_first);
+    ZyanU8* const b = ZYCORE_VECTOR_OFFSET(vector, index_second);
     ZYAN_MEMCPY(t, a, vector->element_size);
     ZYAN_MEMCPY(a, b, vector->element_size);
     ZYAN_MEMCPY(b, t, vector->element_size);
