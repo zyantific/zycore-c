@@ -34,6 +34,7 @@
 #include <gtest/gtest.h>
 #include <Zycore/API/Memory.h>
 #include <Zycore/API/Process.h>
+#include <Zycore/API/Terminal.h>
 #include <Zycore/API/Thread.h>
 
 /* ============================================================================================== */
@@ -60,6 +61,17 @@ TEST(ProcessTest, FlushAcceptsAddressInsidePage)
 
     EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[0], 1), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[1], 1), ZYAN_STATUS_SUCCESS);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Terminal                                                                                       */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(TerminalTest, IsTTYRejectsUnknownStream)
+{
+    const auto stream = static_cast<ZyanStandardStream>(ZYAN_STDSTREAM_ERR + 1);
+
+    EXPECT_EQ(ZyanTerminalIsTTY(stream), ZYAN_STATUS_INVALID_ARGUMENT);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
