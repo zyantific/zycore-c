@@ -480,6 +480,11 @@ ZYCORE_EXPORT ZyanStatus ZyanListClear(ZyanList* list);
  * @param   size    The new size of the list.
  *
  * @return  A zyan status code.
+ *
+ * If the list grows, the new elements are uninitialized. The destructor of the list is invoked on
+ * them later, so use `ZyanListResizeEx` with an initializer to grow a list that has a destructor.
+ *
+ * A call that fails can leave the list with a size between the old and the requested one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanListResize(ZyanList* list, ZyanUSize size);
 
@@ -488,9 +493,15 @@ ZYCORE_EXPORT ZyanStatus ZyanListResize(ZyanList* list, ZyanUSize size);
  *
  * @param   list        A pointer to the `ZyanList` instance.
  * @param   size        The new size of the list.
- * @param   initializer A pointer to a value to be used as initializer for new items.
+ * @param   initializer A pointer to a value to be used as initializer for new items, or `ZYAN_NULL`
+ *                      to leave new items uninitialized.
  *
  * @return  A zyan status code.
+ *
+ * The destructor of the list is invoked on the new items later, so pass an `initializer` to grow a
+ * list that has a destructor.
+ *
+ * A call that fails can leave the list with a size between the old and the requested one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanListResizeEx(ZyanList* list, ZyanUSize size, const void* initializer);
 
