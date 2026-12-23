@@ -58,6 +58,9 @@ struct ZyanAllocator_;
  *
  * This prototype is used for the `allocate()` and `reallocate()` functions.
  *
+ * If the `reallocate()` function fails, the pointer in `p` and its memory block have to stay as
+ * they were before the call.
+ *
  * The result of the `reallocate()` function is undefined, if `p` does not point to a memory block
  * previously obtained by `(re-)allocate()`.
  */

@@ -111,9 +111,9 @@ static ZyanStatus ZyanVectorReallocate(ZyanVector* vector, ZyanUSize capacity)
         }
     }
 
-    vector->capacity = capacity;
     ZYAN_CHECK(vector->allocator->reallocate(vector->allocator, &vector->data,
-        vector->element_size, vector->capacity));
+        vector->element_size, capacity));
+    vector->capacity = capacity;
 
     return ZYAN_STATUS_SUCCESS;
 }
@@ -766,6 +766,10 @@ ZyanStatus ZyanVectorResizeEx(ZyanVector* vector, ZyanUSize size, const void* in
         {
             vector->destructor(ZYCORE_VECTOR_OFFSET(vector, i));
         }
+
+        // The reallocation below can fail, and a destroyed element must not count after it. A
+        // vector without a destructor keeps its size then, because `ZyanStringClear` relies on it
+        vector->size = size;
     }
 
     if (ZYCORE_VECTOR_SHOULD_GROW(size, vector->capacity) ||

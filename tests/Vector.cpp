@@ -132,6 +132,26 @@ static void FreeZyanU16(ZyanU16* object)
     *object = 0;
 }
 
+/**
+ * @brief   A destructor for objects that point to a `ZyanUSize` counter. Increments the counter.
+ *
+ * @param   object  A pointer to the object.
+ */
+static void CountDestructorCall(void* object)
+{
+    ++**static_cast<ZyanUSize**>(object);
+}
+
+/**
+ * @brief   A `reallocate()` function that fails.
+ *
+ * @return  `ZYAN_STATUS_NOT_ENOUGH_MEMORY`.
+ */
+static ZyanStatus FailReallocate(ZyanAllocator*, void**, ZyanUSize, ZyanUSize)
+{
+    return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+}
+
 /* ============================================================================================== */
 /* Tests                                                                                          */
 /* ============================================================================================== */
@@ -281,6 +301,67 @@ TEST(VectorTest, TestGrowingAndShrinking)
         ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
         ASSERT_EQ(capacity, shrinking.lower_bound(size)->second) << "size " << size;
     }
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedGrowthKeepsCapacity)
+{
+    ZyanAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU64), 2, nullptr, &allocator, 2, 4),
+        ZYAN_STATUS_SUCCESS);
+
+    const ZyanU64 element = 1337;
+    ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize capacity;
+    ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(capacity, static_cast<ZyanUSize>(2));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedShrinkDestroysElementsOnce)
+{
+    ZyanAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanUSize*), 16, &CountDestructorCall, &allocator,
+        2, 4), ZYAN_STATUS_SUCCESS);
+
+    ZyanUSize count = 0;
+    ZyanUSize* const element = &count;
+    ASSERT_EQ(ZyanVectorResizeEx(&vector, 8, &element), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorClear(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(count, static_cast<ZyanUSize>(8));
+}
+
+TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)
+{
+    ZyanAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU64), 16, nullptr, &allocator, 2, 4),
+        ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorResize(&vector, 8), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorClear(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(8));
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
