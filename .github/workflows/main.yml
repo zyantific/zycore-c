@@ -71,8 +71,9 @@ jobs:
         mode:
           - { name: default, args: -Dtests=enabled  }
           - { name: NO_LIBC, args: -Dnolibc=true }
-        # A 32-bit no-libc shared library does not link: ZyanStringAppendDecU64 divides a 64-bit value, for which the
-        # compiler calls __udivdi3 of its runtime library, and the no-libc link leaves that library out.
+        # ZyanStringAppendDecU64 divides a 64-bit value. In a 32-bit build, clang and unoptimized gcc call __udivdi3 of
+        # the compiler runtime library for it, which the no-libc link leaves out, so the shared library does not link.
+        # A gcc release build links only because the optimizer expands the division inline, so its job is excluded too.
         exclude:
           - platform: { name: x86 }
             mode: { name: NO_LIBC }
