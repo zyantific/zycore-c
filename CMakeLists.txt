@@ -141,6 +141,11 @@ if (ZYAN_NO_LIBC)
     if (UNIX)
         set_target_properties("Zycore" PROPERTIES LINK_FLAGS "-nostdlib -nodefaultlibs")
     endif ()
+    # The stack protector calls functions of the C library. MSVC does not know the option and warns
+    # about it for each source file.
+    if (NOT MSVC)
+        target_compile_options("Zycore" PRIVATE "-fno-stack-protector")
+    endif ()
 endif ()
 
 target_sources("Zycore"
