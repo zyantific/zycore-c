@@ -29,9 +29,12 @@
  * @brief   Tests the functions of the headers in `Zycore/API/`.
  */
 
+#include <thread>
+
 #include <gtest/gtest.h>
 #include <Zycore/API/Memory.h>
 #include <Zycore/API/Process.h>
+#include <Zycore/API/Thread.h>
 
 /* ============================================================================================== */
 /* Tests                                                                                          */
@@ -57,6 +60,32 @@ TEST(ProcessTest, FlushAcceptsAddressInsidePage)
 
     EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[0], 1), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[1], 1), ZYAN_STATUS_SUCCESS);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Thread                                                                                         */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(ThreadTest, LiveThreadsHaveDistinctIds)
+{
+    ZyanThreadId id_main = 0;
+    ZyanThreadId id_a = 0;
+    ZyanThreadId id_b = 0;
+
+    ZyanThreadGetCurrentThreadId(&id_main);
+
+    // The outer thread joins the inner one, so all three threads live at the same time
+    std::thread a([&id_a, &id_b]
+    {
+        ZyanThreadGetCurrentThreadId(&id_a);
+        std::thread b([&id_b] { ZyanThreadGetCurrentThreadId(&id_b); });
+        b.join();
+    });
+    a.join();
+
+    EXPECT_NE(id_main, id_a);
+    EXPECT_NE(id_main, id_b);
+    EXPECT_NE(id_a, id_b);
 }
 
 /* ---------------------------------------------------------------------------------------------- */

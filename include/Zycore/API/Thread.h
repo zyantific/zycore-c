@@ -159,6 +159,8 @@ ZYCORE_EXPORT ZyanStatus ZyanThreadGetCurrentThread(ZyanThread* thread);
  *
  * @param   thread_id   Receives the unique id of the current thread.
  *
+ * The id is unique among the threads that live at the same time.
+ *
  * @return  A zyan status code.
  */
 ZYCORE_EXPORT ZyanStatus ZyanThreadGetCurrentThreadId(ZyanThreadId* thread_id);
