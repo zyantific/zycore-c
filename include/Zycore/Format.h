@@ -83,9 +83,6 @@ ZYAN_INLINE ZyanU64 ZyanAbsI64(ZyanI64 x)
  * @param   ...     The format arguments.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYAN_PRINTF_ATTR(2, 3)
 ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanStringAppendFormat(
@@ -105,9 +102,6 @@ ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanStringAppendFormat(
  *                          less than the `padding_length`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value,
     ZyanU8 padding_length);
@@ -124,9 +118,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecU(ZyanString* string, ZyanU64 value,
  * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool force_sign, const ZyanStringView* prefix);
@@ -143,9 +134,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendDecS(ZyanString* string, ZyanI64 value,
  *                          ones ('a'-'f').
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value,
     ZyanU8 padding_length, ZyanBool uppercase);
@@ -164,9 +152,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexU(ZyanString* string, ZyanU64 value,
  * @param   prefix          The string to use as prefix or `ZYAN_NULL`, if not needed.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringAppendHexS(ZyanString* string, ZyanI64 value,
     ZyanU8 padding_length, ZyanBool uppercase, ZyanBool force_sign, const ZyanStringView* prefix);

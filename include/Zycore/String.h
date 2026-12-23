@@ -875,9 +875,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const Zyan
  * @param   string      A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCase(ZyanString* string);
 
@@ -889,9 +886,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCase(ZyanString* string);
  * @param   count   The number of characters to convert, beginning from the start `index`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCaseEx(ZyanString* string, ZyanUSize index,
     ZyanUSize count);
@@ -902,9 +896,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToLowerCaseEx(ZyanString* string, ZyanUSize i
  * @param   string      A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCase(ZyanString* string);
 
@@ -916,9 +907,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCase(ZyanString* string);
  * @param   count   The number of characters to convert, beginning from the start `index`.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize index,
     ZyanUSize count);
@@ -934,9 +922,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringToUpperCaseEx(ZyanString* string, ZyanUSize i
  * @param   size    The new size of the string.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size);
 
@@ -947,9 +932,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringResize(ZyanString* string, ZyanUSize size);
  * @param   capacity    The new minimum capacity of the string.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacity);
 
@@ -959,9 +941,6 @@ ZYCORE_EXPORT ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacit
  * @param   string  A pointer to the `ZyanString` instance.
  *
  * @return  A zyan status code.
- *
- * This function will fail, if the `ZYAN_STRING_IS_IMMUTABLE` flag is set for the specified
- * `ZyanString` instance.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringShrinkToFit(ZyanString* string);
 
