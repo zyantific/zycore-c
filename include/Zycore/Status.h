@@ -67,6 +67,9 @@ typedef ZyanU32 ZyanStatus;
 #define ZYAN_MAKE_STATUS(error, module, code) \
     (ZyanStatus)((((error) & 0x01u) << 31u) | (((module) & 0x7FFu) << 20u) | ((code) & 0xFFFFFu))
 
+// `ZYAN_MAKE_STATUS` shifts by 31 bits, which is undefined for a narrower `unsigned int`
+ZYAN_STATIC_ASSERT(sizeof(unsigned int) >= 4);
+
 /* ---------------------------------------------------------------------------------------------- */
 /* Checks                                                                                         */
 /* ---------------------------------------------------------------------------------------------- */
