@@ -51,6 +51,61 @@ TEST(BitsetTest, PartialLastByteHasStorage)
     EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
 }
 
+TEST(BitsetTest, FullLastByteCountsEachBit)
+{
+    ZyanBitset bitset;
+
+    ASSERT_EQ(ZyanBitsetInit(&bitset, 8), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanBitsetSet(&bitset, 4), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanBitsetAny(&bitset), ZYAN_STATUS_TRUE);
+    EXPECT_EQ(ZyanBitsetNone(&bitset), ZYAN_STATUS_FALSE);
+
+    ASSERT_EQ(ZyanBitsetSetAll(&bitset), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanBitsetReset(&bitset, 4), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanBitsetAll(&bitset), ZYAN_STATUS_FALSE);
+
+    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(BitsetTest, PaddingBitsAreNoMembers)
+{
+    ZyanBitset bitset;
+
+    ASSERT_EQ(ZyanBitsetInit(&bitset, 12), ZYAN_STATUS_SUCCESS);
+    // Sets the four padding bits as well
+    ASSERT_EQ(ZyanBitsetSetAll(&bitset), ZYAN_STATUS_SUCCESS);
+
+    for (ZyanUSize i = 0; i < 4; ++i)
+    {
+        ASSERT_EQ(ZyanBitsetReset(&bitset, i), ZYAN_STATUS_SUCCESS);
+    }
+    ZyanUSize count;
+    ASSERT_EQ(ZyanBitsetCount(&bitset, &count), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(count, static_cast<ZyanUSize>(8));
+
+    for (ZyanUSize i = 4; i < 12; ++i)
+    {
+        ASSERT_EQ(ZyanBitsetReset(&bitset, i), ZYAN_STATUS_SUCCESS);
+    }
+    EXPECT_EQ(ZyanBitsetAny(&bitset), ZYAN_STATUS_FALSE);
+    EXPECT_EQ(ZyanBitsetNone(&bitset), ZYAN_STATUS_TRUE);
+
+    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(BitsetTest, AllIgnoresPaddingBits)
+{
+    ZyanBitset bitset;
+
+    ASSERT_EQ(ZyanBitsetInit(&bitset, 12), ZYAN_STATUS_SUCCESS);
+    for (ZyanUSize i = 0; i < 12; ++i)
+    {
+        ASSERT_EQ(ZyanBitsetSet(&bitset, i), ZYAN_STATUS_SUCCESS);
+    }
+    EXPECT_EQ(ZyanBitsetAll(&bitset), ZYAN_STATUS_TRUE);
+    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
