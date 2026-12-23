@@ -52,12 +52,18 @@ option(ZYCORE_BUILD_TESTS
     "Build tests"
     OFF)
 
+# The examples and the tests use functions that ZYAN_NO_LIBC removes from the headers.
+if (ZYAN_NO_LIBC)
+    set(ZYCORE_BUILD_EXAMPLES OFF)
+    set(ZYCORE_BUILD_TESTS OFF)
+endif ()
+
 # =============================================================================================== #
 # Forced assertions hack                                                                          #
 # =============================================================================================== #
 
 # Forced asserts edit the release flags of C++, which CMake fills in when it enables the language.
-if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
+if (ZYCORE_BUILD_TESTS)
     enable_language(CXX)
 endif ()
 
@@ -83,7 +89,7 @@ endif ()
 # =============================================================================================== #
 
 # Search for GoogleTest, and fallback to downloading it if not found
-if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
+if (ZYCORE_BUILD_TESTS)
     find_package(GTest QUIET)
     if (GTest_FOUND)
         # CMake 3.20 and upstream GTestConfig.cmake
@@ -279,7 +285,7 @@ endif ()
 # Examples                                                                                        #
 # =============================================================================================== #
 
-if (ZYCORE_BUILD_EXAMPLES AND NOT ZYAN_NO_LIBC)
+if (ZYCORE_BUILD_EXAMPLES)
     add_executable("String" "examples/String.c")
     zyan_set_common_flags("String" "Zycore")
     target_link_libraries("String" "Zycore")
@@ -315,7 +321,7 @@ function (zyan_add_test test)
     add_test("${test}" "Test${test}")
 endfunction ()
 
-if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
+if (ZYCORE_BUILD_TESTS)
     enable_testing()
     zyan_add_test("String")
     zyan_add_test("Vector")

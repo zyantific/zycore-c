@@ -50,7 +50,7 @@ jobs:
 
       - name: Build
         run: |
-          cmake --build build --config ${{ matrix.flavor }}
+          cmake --build build
 
   build-linux-meson:
     name: Meson Build ${{ matrix.platform.name }} ${{ matrix.compiler.name }} ${{ matrix.flavor }} (${{ matrix.mode.name }})
