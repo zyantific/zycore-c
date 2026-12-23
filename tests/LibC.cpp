@@ -71,6 +71,11 @@ TEST(LibCTest, StrstrFindsEmptyNeedleInEmptyHaystack)
     EXPECT_EQ(ZYAN_STRSTR(haystack, ""), haystack);
 }
 
+TEST(LibCTest, StrcollOrdersStrings)
+{
+    EXPECT_LT(ZYAN_STRCOLL("a", "b"), 0);
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
