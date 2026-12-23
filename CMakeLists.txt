@@ -287,6 +287,7 @@ function (zyan_add_test test)
         FOLDER "Tests"
     )
     target_compile_definitions("Test${test}" PRIVATE "_CRT_SECURE_NO_WARNINGS")
+    zyan_set_common_flags("Test${test}")
     zyan_maybe_enable_wpo("Test${test}")
     add_test("${test}" "Test${test}")
 endfunction ()
