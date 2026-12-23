@@ -24,6 +24,12 @@
 
 ***************************************************************************************************/
 
+// glibc hides `pthread_mutexattr_settype` and `PTHREAD_MUTEX_RECURSIVE` in strict ISO C mode, and
+// the build files pass this macro on Linux alone
+#if !defined(_GNU_SOURCE)
+#   define _GNU_SOURCE
+#endif
+
 #include <Zycore/API/Synchronization.h>
 
 #ifndef ZYAN_NO_LIBC
