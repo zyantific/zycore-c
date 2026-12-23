@@ -71,6 +71,11 @@ jobs:
         mode:
           - { name: default, args: -Dtests=enabled  }
           - { name: NO_LIBC, args: -Dnolibc=true }
+        # A 32-bit no-libc shared library does not link: ZyanStringAppendDecU64 divides a 64-bit value, for which the
+        # compiler calls __udivdi3 of its runtime library, and the no-libc link leaves that library out.
+        exclude:
+          - platform: { name: x86 }
+            mode: { name: NO_LIBC }
 
     steps:
       - name: Setup meson
@@ -90,10 +95,10 @@ jobs:
 
       - name: Configure
         env:
-          CC: ${{ matrix.compiler.CC }}
-          CXX: ${{ matrix.compiler.CXX }}
+          CC: ${{ matrix.compiler.CC }} ${{ matrix.platform.flags }}
+          CXX: ${{ matrix.compiler.CXX }} ${{ matrix.platform.flags }}
         run: |
-          meson setup build-${{ matrix.flavor }} --buildtype=${{ matrix.flavor }} ${{ matrix.mode.args }} -Dc_extra_args="${{ matrix.platform.flags }}" -Dcpp_extra_args="${{ matrix.platform.flags }}"
+          meson setup build-${{ matrix.flavor }} --buildtype=${{ matrix.flavor }} ${{ matrix.mode.args }}
 
       - name: Build
         run: |
@@ -164,16 +169,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure
+      # vcvarsall.bat sets up the cmd shell that calls it and no other, so the Meson commands share one step with it.
+      - name: Configure, build and run tests
+        shell: cmd
+        env:
+          # Without CC and CXX, a shell that lacks cl builds with the MinGW compiler of the image, and the job passes.
+          CC: cl
+          CXX: cl
         run: |
-          $VCPATH = vswhere -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath -latest
-          & $VCPATH\VC\Auxiliary\Build\vcvarsall.bat ${{ matrix.platform.flags }}
-          meson setup build-${{ matrix.flavor }} --buildtype=${{ matrix.flavor }} ${{ matrix.mode.args }}
-
-      - name: Build
-        run: |
-          meson compile -C build-${{ matrix.flavor }}
-
-      - name: Run tests
-        run: |
+          for /f "usebackq tokens=*" %%i in (`vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VCPATH=%%i"
+          call "%VCPATH%\VC\Auxiliary\Build\vcvarsall.bat" ${{ matrix.platform.flags }} || exit /b 1
+          meson setup build-${{ matrix.flavor }} --buildtype=${{ matrix.flavor }} ${{ matrix.mode.args }} || exit /b 1
+          meson compile -C build-${{ matrix.flavor }} || exit /b 1
           meson test -C build-${{ matrix.flavor }}
