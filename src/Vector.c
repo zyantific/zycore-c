@@ -469,13 +469,17 @@ ZyanStatus ZyanVectorInsert(ZyanVector* vector, ZyanUSize index, const void* ele
 ZyanStatus ZyanVectorInsertRange(ZyanVector* vector, ZyanUSize index, const void* elements,
     ZyanUSize count)
 {
-    if (!vector || !elements || !count)
+    if (!vector || !elements)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
     if (index > vector->size)
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
+    }
+    if (!count)
+    {
+        return ZYAN_STATUS_SUCCESS;
     }
 
     ZYAN_ASSERT(vector->element_size);
@@ -590,13 +594,17 @@ ZyanStatus ZyanVectorDelete(ZyanVector* vector, ZyanUSize index)
 
 ZyanStatus ZyanVectorDeleteRange(ZyanVector* vector, ZyanUSize index, ZyanUSize count)
 {
-    if (!vector || !count)
+    if (!vector)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
     if ((index > vector->size) || (count > vector->size - index))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
+    }
+    if (!count)
+    {
+        return ZYAN_STATUS_SUCCESS;
     }
 
     if (vector->destructor)
@@ -673,7 +681,7 @@ ZyanStatus ZyanVectorFindEx(const ZyanVector* vector, const void* element, ZyanI
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-    if ((index >= vector->size) || (count > vector->size - index))
+    if ((index > vector->size) || (count > vector->size - index))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }

@@ -528,6 +528,42 @@ TEST(VectorTest, WrappedGrowthRequestsRoomForElements)
     // The vector is not destroyed, because its data pointer does not come from the heap
 }
 
+TEST(VectorTest, FindInEmptyVector)
+{
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 0, nullptr), ZYAN_STATUS_SUCCESS);
+
+    const ZyanU64 element = 1337;
+    ZyanISize index = 0;
+    EXPECT_EQ(ZyanVectorFind(&vector, &element, &index,
+        reinterpret_cast<ZyanEqualityComparison>(&ZyanEqualsNumeric64)), ZYAN_STATUS_FALSE);
+    EXPECT_EQ(index, -1);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, EmptyRangeChangesNothing)
+{
+    static const ZyanU64 elements[4] =
+    {
+        1, 2, 3, 4
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 8, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorDeleteRange(&vector, 2, 0), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanVectorInsertRange(&vector, 2, &elements, 0), ZYAN_STATUS_SUCCESS);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(4));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
 TEST_P(VectorTestFilled, ElementAccess)
 {
     static const ZyanU64 element_in = 1337;
