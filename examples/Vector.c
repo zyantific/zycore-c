@@ -108,7 +108,7 @@ static ZyanStatus PerformBasicTests(ZyanVector* vector)
     InitTestdata(&e_v, 12345678);
     ZYAN_CHECK(ZyanVectorInsert(vector, 5, &e_v));
 
-    // Change value of element `#15`
+    // Change value of element `#10`
     InitTestdata(&e_v, 87654321);
     ZYAN_CHECK(ZyanVectorSet(vector, 10, &e_v));
 
@@ -234,6 +234,8 @@ static ZyanStatus TestStatic(void)
     ZYAN_CHECK(ZyanVectorInitCustomBuffer(&vector, sizeof(TestStruct), buffer,
         ZYAN_ARRAY_LENGTH(buffer), ZYAN_NULL));
 
+    ZYAN_CHECK(PerformBasicTests(&vector));
+
     // Compare elements
     ZyanUSize size;
     ZYAN_CHECK(ZyanVectorGetSize(&vector, &size));
@@ -247,7 +249,6 @@ static ZyanStatus TestStatic(void)
         }
     }
 
-    ZYAN_CHECK(PerformBasicTests(&vector));
     ZYAN_CHECK(ZyanVectorClear(&vector));
     ZYAN_CHECK(PerformBinarySearchTest(&vector));
 
