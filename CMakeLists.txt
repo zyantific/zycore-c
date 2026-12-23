@@ -14,6 +14,12 @@ project(Zycore VERSION 1.5.2.0 LANGUAGES C)
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
 
+# A parent project that adds Zycore builds no documentation by default.
+set(ZYCORE_ROOT_PROJECT OFF)
+if (CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    set(ZYCORE_ROOT_PROJECT ON)
+endif ()
+
 # =============================================================================================== #
 # Overridable options                                                                             #
 # =============================================================================================== #
@@ -36,6 +42,9 @@ option(ZYAN_FORCE_ASSERTS
 option(ZYCORE_BUILD_SHARED_LIB
     "Build shared library"
     OFF)
+option(ZYCORE_BUILD_DOXYGEN
+    "Build doxygen documentation (requires Doxygen)"
+    ${ZYCORE_ROOT_PROJECT})
 option(ZYCORE_BUILD_EXAMPLES
     "Build examples"
     OFF)
@@ -43,24 +52,37 @@ option(ZYCORE_BUILD_TESTS
     "Build tests"
     OFF)
 
+# The examples and the tests use functions that ZYAN_NO_LIBC removes from the headers.
+if (ZYAN_NO_LIBC)
+    set(ZYCORE_BUILD_EXAMPLES OFF)
+    set(ZYCORE_BUILD_TESTS OFF)
+endif ()
+
 # =============================================================================================== #
 # Forced assertions hack                                                                          #
 # =============================================================================================== #
 
+# Forced asserts edit the release flags of C++, which CMake fills in when it enables the language.
+if (ZYCORE_BUILD_TESTS)
+    enable_language(CXX)
+endif ()
+
 # The code for this is adapted from how LLVM forces asserts.
 if (ZYAN_FORCE_ASSERTS)
-    set(vars
-        CMAKE_CXX_FLAGS_RELEASE
-        CMAKE_CXX_FLAGS_RELWITHDEBINFO
-        CMAKE_CXX_FLAGS_MINSIZEREL
-        CMAKE_C_FLAGS_RELEASE
-        CMAKE_C_FLAGS_RELWITHDEBINFO
-        CMAKE_C_FLAGS_MINSIZEREL)
-
-    foreach (var ${vars})
-        string (REGEX REPLACE "(^| )[/-]D *NDEBUG($| )" " " "${var}" "${${var}}")
-        set("${var}" "${${var}} -UNDEBUG" CACHE STRING "" FORCE)
-    endforeach()
+    foreach (lang C CXX)
+        # CMake gives a language its default flags when it enables the language, and a value in the
+        # cache replaces them.
+        if (CMAKE_${lang}_COMPILER_LOADED)
+            foreach (config RELEASE RELWITHDEBINFO MINSIZEREL)
+                set(var "CMAKE_${lang}_FLAGS_${config}")
+                string(REGEX REPLACE "(^| )[/-]D *NDEBUG(=[^ ]*)?($| )" " " "${var}" "${${var}}")
+                if (NOT "${${var}}" MATCHES "(^| )-UNDEBUG$")
+                    set("${var}" "${${var}} -UNDEBUG")
+                endif ()
+                set("${var}" "${${var}}" CACHE STRING "" FORCE)
+            endforeach ()
+        endif ()
+    endforeach ()
 endif ()
 
 # =============================================================================================== #
@@ -141,6 +163,11 @@ if (ZYAN_NO_LIBC)
     if (UNIX)
         set_target_properties("Zycore" PROPERTIES LINK_FLAGS "-nostdlib -nodefaultlibs")
     endif ()
+    # The stack protector calls functions of the C library. MSVC does not know the option and warns
+    # about it for each source file.
+    if (NOT MSVC)
+        target_compile_options("Zycore" PRIVATE "-fno-stack-protector")
+    endif ()
 endif ()
 
 target_sources("Zycore"
@@ -201,6 +228,7 @@ endif ()
 configure_package_config_file(cmake/zycore-config.cmake.in
     "${CMAKE_CURRENT_BINARY_DIR}/zycore-config.cmake"
     INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/zycore"
+    PATH_VARS CMAKE_INSTALL_INCLUDEDIR CMAKE_INSTALL_LIBDIR
 )
 write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/zycore-config-version.cmake"
@@ -228,21 +256,23 @@ install(DIRECTORY "include/" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # Doxygen documentation                                                                           #
 # =============================================================================================== #
 
-find_package(Doxygen)
-if (DOXYGEN_FOUND)
-    set(DOXYGEN_GENERATE_MAN YES)
-    doxygen_add_docs(ZycoreDoc "include/Zycore/" ALL)
-    install(
-        DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
-        DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
-        COMPONENT Documentation
-    )
-    install(
-        DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/man/man3/"
-        DESTINATION "${CMAKE_INSTALL_MANDIR}/man3"
-        COMPONENT Documentation
-    )
-endif()
+if (ZYCORE_BUILD_DOXYGEN)
+    find_package(Doxygen)
+    if (DOXYGEN_FOUND)
+        set(DOXYGEN_GENERATE_MAN YES)
+        doxygen_add_docs(ZycoreDoc "include/Zycore/" ALL)
+        install(
+            DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/html/"
+            DESTINATION "${CMAKE_INSTALL_DOCDIR}/api"
+            COMPONENT Documentation
+        )
+        install(
+            DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/man/man3/"
+            DESTINATION "${CMAKE_INSTALL_MANDIR}/man3"
+            COMPONENT Documentation
+        )
+    endif ()
+endif ()
 
 # =============================================================================================== #
 # Developer mode                                                                                  #
@@ -287,12 +317,12 @@ function (zyan_add_test test)
         FOLDER "Tests"
     )
     target_compile_definitions("Test${test}" PRIVATE "_CRT_SECURE_NO_WARNINGS")
+    zyan_set_common_flags("Test${test}")
     zyan_maybe_enable_wpo("Test${test}")
     add_test("${test}" "Test${test}")
 endfunction ()
 
 if (ZYCORE_BUILD_TESTS)
-    enable_language(CXX)
     enable_testing()
     zyan_add_test("String")
     zyan_add_test("Vector")

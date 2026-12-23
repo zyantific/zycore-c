@@ -255,7 +255,7 @@
 /* ============================================================================================== */
 
 #if defined(ZYAN_MSVC) || defined(ZYAN_BORLAND)
-#   ifdef _DEBUG
+#   if defined(_DEBUG) || !defined(NDEBUG)
 #       define ZYAN_DEBUG
 #   else
 #       define ZYAN_RELEASE
