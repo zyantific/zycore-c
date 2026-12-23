@@ -303,6 +303,10 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorDestroy(ZyanVector* vector);
  * The memory for the vector is dynamically allocated by the default allocator using the default
  * growth factor and the default shrink threshold.
  *
+ * The new vector gets bitwise copies of the elements and the destructor of the source vector. If
+ * the destructor releases a resource that an element owns, both vectors release it, so a vector
+ * with such a destructor must not be duplicated.
+ *
  * Finalization with `ZyanVectorDestroy` is required for all instances created by this function.
  */
 ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanVectorDuplicate(ZyanVector* destination,
@@ -329,6 +333,10 @@ ZYCORE_EXPORT ZYAN_REQUIRES_LIBC ZyanStatus ZyanVectorDuplicate(ZyanVector* dest
  * A growth factor of `1` disables overallocation and a shrink threshold of `0` disables
  * dynamic shrinking.
  *
+ * The new vector gets bitwise copies of the elements and the destructor of the source vector. If
+ * the destructor releases a resource that an element owns, both vectors release it, so a vector
+ * with such a destructor must not be duplicated.
+ *
  * Finalization with `ZyanVectorDestroy` is required for all instances created by this function.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorDuplicateEx(ZyanVector* destination, const ZyanVector* source,
@@ -347,6 +355,10 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorDuplicateEx(ZyanVector* destination, const Zy
  *                      size of the source vector.
  *
  * @return  A zyan status code.
+ *
+ * The new vector gets bitwise copies of the elements and the destructor of the source vector. If
+ * the destructor releases a resource that an element owns, both vectors release it, so a vector
+ * with such a destructor must not be duplicated.
  *
  * Finalization is not required for instances created by this function.
  */
@@ -444,6 +456,9 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorSet(ZyanVector* vector, ZyanUSize index,
  * @param   element A pointer to the element to add.
  *
  * @return  A zyan status code.
+ *
+ * The `element` must not point into the vector itself, because the call can free or move that
+ * memory before it reads the element.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorPushBack(ZyanVector* vector, const void* element);
 
@@ -455,6 +470,9 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorPushBack(ZyanVector* vector, const void* elem
  * @param   element A pointer to the element to insert.
  *
  * @return  A zyan status code.
+ *
+ * The `element` must not point into the vector itself, because the call can free or move that
+ * memory before it reads the element.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorInsert(ZyanVector* vector, ZyanUSize index,
     const void* element);
@@ -468,6 +486,9 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorInsert(ZyanVector* vector, ZyanUSize index,
  * @param   count       The number of elements to insert.
  *
  * @return  A zyan status code.
+ *
+ * The `elements` must not point into the vector itself, because the call can free or move that
+ * memory before it reads them.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorInsertRange(ZyanVector* vector, ZyanUSize index,
     const void* elements, ZyanUSize count);
@@ -653,6 +674,10 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorBinarySearchEx(const ZyanVector* vector, cons
  * @param   size    The new size of the vector.
  *
  * @return  A zyan status code.
+ *
+ * If the vector grows, the new elements are uninitialized. The destructor of the vector is invoked
+ * on them later, so use `ZyanVectorResizeEx` with an initializer to grow a vector that has a
+ * destructor.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorResize(ZyanVector* vector, ZyanUSize size);
 
@@ -661,9 +686,16 @@ ZYCORE_EXPORT ZyanStatus ZyanVectorResize(ZyanVector* vector, ZyanUSize size);
  *
  * @param   vector      A pointer to the `ZyanVector` instance.
  * @param   size        The new size of the vector.
- * @param   initializer A pointer to a value to be used as initializer for new items.
+ * @param   initializer A pointer to a value to be used as initializer for new items, or `ZYAN_NULL`
+ *                      to leave new items uninitialized.
  *
  * @return  A zyan status code.
+ *
+ * The `initializer` must not point into the vector itself, because the call can free or move that
+ * memory before it reads the value.
+ *
+ * The destructor of the vector is invoked on the new items later, so pass an `initializer` to grow
+ * a vector that has a destructor.
  */
 ZYCORE_EXPORT ZyanStatus ZyanVectorResizeEx(ZyanVector* vector, ZyanUSize size,
     const void* initializer);
