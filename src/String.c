@@ -340,15 +340,15 @@ ZyanStatus ZyanStringGetChar(const ZyanStringView* string, ZyanUSize index, char
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    // Don't allow direct access to the terminating '\0' character
-    if (index + 1 >= string->string.vector.size)
+    // Don't allow direct access to the terminating '\0' character. The first comparison stops the
+    // largest index, for which `index + 1` wraps
+    if ((index >= string->string.vector.size) || (index + 1 >= string->string.vector.size))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
-    const char* chr;
-    ZYAN_CHECK(ZyanVectorGetPointer(&string->string.vector, index, (const void**)&chr));
-    *value = *chr;
+    // The constructors of a view set no `element_size`, which `ZyanVectorGetPointer` reads
+    *value = ((const char*)string->string.vector.data)[index];
 
     return ZYAN_STATUS_SUCCESS;
 }

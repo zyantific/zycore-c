@@ -30,6 +30,7 @@
  */
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -263,6 +264,19 @@ TEST(StringTest, ViewInsideBufferExTakesLengthZero)
     ZyanUSize size = 1;
     EXPECT_EQ(ZyanStringViewGetSize(&view, &size), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(size, static_cast<ZyanUSize>(0));
+}
+
+TEST(StringTest, GetCharOfAView)
+{
+    const ZyanStringView view = ViewOf("hello");
+
+    char value = '\0';
+    EXPECT_EQ(ZyanStringGetChar(&view, 1, &value), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(value, 'e');
+    EXPECT_EQ(ZyanStringGetChar(&view, 4, &value), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(value, 'o');
+    EXPECT_EQ(ZyanStringGetChar(&view, 5, &value), ZYAN_STATUS_OUT_OF_RANGE);
+    EXPECT_EQ(ZyanStringGetChar(&view, SIZE_MAX, &value), ZYAN_STATUS_OUT_OF_RANGE);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
