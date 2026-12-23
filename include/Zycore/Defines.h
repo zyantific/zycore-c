@@ -582,6 +582,10 @@
  */
 #define ZYAN_IS_ALIGNED_TO(x, align) (((x) & ((align) - 1)) == 0)
 
+// The masks of the two macros below hold `(1 ? 0 : +(x))`, a zero in the promoted type of `x` that
+// does not evaluate `x`. It gives the mask the common type of `x` and `align` before `~` inverts
+// it, so an unsigned `align` that is narrower than `x` clears no upper bit of `x`.
+
 /**
  * Aligns the value to the nearest given alignment boundary (by rounding it up).
  *
@@ -592,7 +596,7 @@
  *
  * Note that this macro only works for powers of 2.
  */
-#define ZYAN_ALIGN_UP(x, align) (((x) + (align) - 1) & ~((align) - 1))
+#define ZYAN_ALIGN_UP(x, align) (((x) + (align) - 1) & ~((1 ? 0 : +(x)) + (align) - 1))
 
 /**
  * Aligns the value to the nearest given alignment boundary (by rounding it down).
@@ -604,7 +608,7 @@
  *
  * Note that this macro only works for powers of 2.
  */
-#define ZYAN_ALIGN_DOWN(x, align) (((x) - 1) & ~((align) - 1))
+#define ZYAN_ALIGN_DOWN(x, align) ((x) & ~((1 ? 0 : +(x)) + (align) - 1))
 
 /**
  * Divide the 64bit integer value by the given divisor.

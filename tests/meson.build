@@ -30,6 +30,15 @@ if tests_req
     ),
     protocol: 'gtest',
   )
+  test(
+    'macros',
+    executable(
+      'test_macros',
+      'Macros.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
 endif
 
 summary(
