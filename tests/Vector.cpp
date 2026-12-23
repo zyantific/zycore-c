@@ -64,7 +64,7 @@ protected:
                 reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), ZYAN_STATUS_SUCCESS);
         } else
         {
-            m_buffer.reserve(m_test_size);
+            m_buffer.resize(m_test_size);
             ASSERT_EQ(ZyanVectorInitCustomBuffer(&m_vector, sizeof(ZyanU64), m_buffer.data(),
                 m_test_size, reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), 
                 ZYAN_STATUS_SUCCESS);
@@ -92,10 +92,6 @@ protected:
     {
         VectorTestBase::SetUp();
 
-        if (m_has_fixed_capacity)
-        {
-            m_buffer.resize(m_test_size);
-        }
         for (ZyanU64 i = 0; i < m_test_size; ++i)
         {
             ASSERT_EQ(ZyanVectorPushBack(&m_vector, &i), ZYAN_STATUS_SUCCESS);
