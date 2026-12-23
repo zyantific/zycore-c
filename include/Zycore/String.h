@@ -733,6 +733,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack,
  *          zyan status code, if an error occured.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index);
@@ -753,6 +755,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack,
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index, ZyanUSize index, ZyanUSize count);
@@ -782,8 +786,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPos(const ZyanStringView* haystack,
  * @param   needle      The sub-string to search for.
  * @param   found_index A pointer to a variable that receives the index of the first occurrence of
  *                      `needle`.
- * @param   index       The start index.
- * @param   count       The maximum number of characters to iterate, beginning from the start
+ * @param   index       The index behind the last character of the range to search in.
+ * @param   count       The number of characters in the range, which are the characters in front of
  *                      `index`.
  *
  * @return  `ZYAN_STATUS_TRUE`, if the needle was found, `ZYAN_STATUS_FALSE`, if not, or another
@@ -807,6 +811,8 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosEx(const ZyanStringView* haystack,
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index);
@@ -819,14 +825,16 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack,
  * @param   needle      The sub-string to search for.
  * @param   found_index A pointer to a variable that receives the index of the first occurrence of
  *                      `needle`.
- * @param   index       The start index.
- * @param   count       The maximum number of characters to iterate, beginning from the start
+ * @param   index       The index behind the last character of the range to search in.
+ * @param   count       The number of characters in the range, which are the characters in front of
  *                      `index`.
  *
  * @return  `ZYAN_STATUS_TRUE`, if the needle was found, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
  *
  * The `found_index` is set to `-1`, if the needle was not found.
+ *
+ * This function ignores the case of the ASCII letters alone.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack,
     const ZyanStringView* needle, ZyanISize* found_index, ZyanUSize index, ZyanUSize count);

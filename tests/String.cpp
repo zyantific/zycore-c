@@ -33,6 +33,7 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 #include <Zycore/Allocator.h>
@@ -152,6 +153,40 @@ static std::string TextOf(const ZyanString& string)
     EXPECT_EQ(data[size], '\0');
 
     return std::string(data, size);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Searching                                                                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+using SearchResult = std::pair<ZyanStatus, ZyanISize>;
+
+static const SearchResult NOT_FOUND(ZYAN_STATUS_FALSE, -1);
+
+// ZYAN_STATUS_TRUE with `index`
+static SearchResult FoundAt(ZyanISize index)
+{
+    return SearchResult(ZYAN_STATUS_TRUE, index);
+}
+
+// The status and the found index of a call of `search`
+static SearchResult Search(decltype(&ZyanStringLPos) search, const ZyanStringView& haystack,
+    const ZyanStringView& needle)
+{
+    // No search gives -2, so a call that leaves the index unwritten fails the test
+    ZyanISize found_index = -2;
+    const ZyanStatus status = search(&haystack, &needle, &found_index);
+
+    return SearchResult(status, found_index);
+}
+
+static SearchResult SearchRange(decltype(&ZyanStringLPosEx) search, const ZyanStringView& haystack,
+    const ZyanStringView& needle, ZyanUSize index, ZyanUSize count)
+{
+    ZyanISize found_index = -2;
+    const ZyanStatus status = search(&haystack, &needle, &found_index, index, count);
+
+    return SearchResult(status, found_index);
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -308,6 +343,49 @@ TEST(StringTest, GetCharOfAView)
     EXPECT_EQ(value, 'o');
     EXPECT_EQ(ZyanStringGetChar(&view, 5, &value), ZYAN_STATUS_OUT_OF_RANGE);
     EXPECT_EQ(ZyanStringGetChar(&view, SIZE_MAX, &value), ZYAN_STATUS_OUT_OF_RANGE);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Searching                                                                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, LPosTakesTheLengthOfTheNeedle)
+{
+    const ZyanStringView haystack = ViewOf("zab");
+
+    EXPECT_EQ(Search(ZyanStringLPos, haystack, ViewOf("abX", 2)), FoundAt(1));
+    EXPECT_EQ(Search(ZyanStringLPosI, haystack, ViewOf("ABX", 2)), FoundAt(1));
+}
+
+TEST(StringTest, LPosFindsAWholeMatchInsideTheRange)
+{
+    // No byte follows the characters, so the address sanitizer reports a read behind them
+    const std::vector<char> buffer = { 'a', 'b', 'c', 'a', 'b', 'c' };
+    const ZyanStringView haystack = ViewOf(buffer.data(), buffer.size());
+
+    EXPECT_EQ(Search(ZyanStringLPos, haystack, ViewOf("bcd")), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, ViewOf("bc"), 0, 3), FoundAt(1));
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, ViewOf("bc"), 0, 2), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, ViewOf("bc"), 0, 1), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosEx, haystack, ViewOf("bc"), 4, 2), FoundAt(4));
+
+    EXPECT_EQ(Search(ZyanStringLPosI, haystack, ViewOf("BCD")), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, ViewOf("BC"), 0, 3), FoundAt(1));
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, ViewOf("BC"), 0, 2), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, ViewOf("BC"), 0, 1), NOT_FOUND);
+    EXPECT_EQ(SearchRange(ZyanStringLPosIEx, haystack, ViewOf("BC"), 4, 2), FoundAt(4));
+}
+
+TEST(StringTest, PosIIgnoresTheCaseOfLettersAlone)
+{
+    const ZyanStringView brackets = ViewOf("a[0]");
+    EXPECT_EQ(Search(ZyanStringLPosI, brackets, ViewOf("{")), NOT_FOUND);
+    EXPECT_EQ(Search(ZyanStringRPosI, brackets, ViewOf("{")), NOT_FOUND);
+    EXPECT_EQ(Search(ZyanStringRPosI, brackets, ViewOf("{0")), NOT_FOUND);
+
+    const ZyanStringView letters = ViewOf("aXb");
+    EXPECT_EQ(Search(ZyanStringLPosI, letters, ViewOf("x")), FoundAt(1));
+    EXPECT_EQ(Search(ZyanStringRPosI, letters, ViewOf("x")), FoundAt(1));
 }
 
 /* ---------------------------------------------------------------------------------------------- */

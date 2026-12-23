@@ -593,40 +593,23 @@ ZyanStatus ZyanStringLPosEx(const ZyanStringView* haystack, const ZyanStringView
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
-    if ((haystack->string.vector.size == 1) || (needle->string.vector.size == 1) ||
-        (haystack->string.vector.size < needle->string.vector.size))
+    const char* const h = (const char*)haystack->string.vector.data;
+    const char* const n = (const char*)needle->string.vector.data;
+    const ZyanUSize length = needle->string.vector.size - 1;
+    if (!length || (count < length))
     {
         *found_index = -1;
         return ZYAN_STATUS_FALSE;
     }
 
-    const char* s = (const char*)haystack->string.vector.data + index;
-    const char* b = (const char*)needle->string.vector.data;
-    for (; s + 1 < (const char*)haystack->string.vector.data + haystack->string.vector.size; ++s)
+    // The whole match lies inside the range, so the last position is `length` in front of its end
+    for (ZyanUSize i = index; i <= index + count - length; ++i)
     {
-        if (*s != *b)
+        if (ZYAN_MEMCMP(h + i, n, length) == 0)
         {
-            continue;
+            *found_index = (ZyanISize)i;
+            return ZYAN_STATUS_TRUE;
         }
-        const char* a = s;
-        for (;;)
-        {
-            if ((ZyanUSize)(a - (const char*)haystack->string.vector.data) > index + count)
-            {
-                *found_index = -1;
-                return ZYAN_STATUS_FALSE;
-            }
-            if (*b == 0)
-            {
-                *found_index = (ZyanISize)(s - (const char*)haystack->string.vector.data);
-                return ZYAN_STATUS_TRUE;
-            }
-            if (*a++ != *b++)
-            {
-                break;
-            }
-        }
-        b = (char*)needle->string.vector.data;
     }
 
     *found_index = -1;
@@ -647,10 +630,6 @@ ZyanStatus ZyanStringLPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
     if (!haystack || !needle || !found_index)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
@@ -662,42 +641,28 @@ ZyanStatus ZyanStringLPosIEx(const ZyanStringView* haystack, const ZyanStringVie
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
-    if ((haystack->string.vector.size == 1) || (needle->string.vector.size == 1) ||
-        (haystack->string.vector.size < needle->string.vector.size))
+    const char* const h = (const char*)haystack->string.vector.data;
+    const char* const n = (const char*)needle->string.vector.data;
+    const ZyanUSize length = needle->string.vector.size - 1;
+    if (!length || (count < length))
     {
         *found_index = -1;
         return ZYAN_STATUS_FALSE;
     }
 
-    const char* s = (const char*)haystack->string.vector.data + index;
-    const char* b = (const char*)needle->string.vector.data;
-    for (; s + 1 < (const char*)haystack->string.vector.data + haystack->string.vector.size; ++s)
+    // The whole match lies inside the range, so the last position is `length` in front of its end
+    for (ZyanUSize i = index; i <= index + count - length; ++i)
     {
-        if ((*s != *b) && ((*s ^ 32) != *b))
+        ZyanUSize k = 0;
+        while ((k < length) && (ZyanStringMapToLower(h[i + k]) == ZyanStringMapToLower(n[k])))
         {
-            continue;
+            ++k;
         }
-        const char* a = s;
-        for (;;)
+        if (k == length)
         {
-            if ((ZyanUSize)(a - (const char*)haystack->string.vector.data) > index + count)
-            {
-                *found_index = -1;
-                return ZYAN_STATUS_FALSE;
-            }
-            if (*b == 0)
-            {
-                *found_index = (ZyanISize)(s - (const char*)haystack->string.vector.data);
-                return ZYAN_STATUS_TRUE;
-            }
-            const char c1 = *a++;
-            const char c2 = *b++;
-            if ((c1 != c2) && ((c1 ^ 32) != c2))
-            {
-                break;
-            }
+            *found_index = (ZyanISize)i;
+            return ZYAN_STATUS_TRUE;
         }
-        b = (char*)needle->string.vector.data;
     }
 
     *found_index = -1;
@@ -786,10 +751,6 @@ ZyanStatus ZyanStringRPosI(const ZyanStringView* haystack, const ZyanStringView*
 ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringView* needle,
     ZyanISize* found_index, ZyanUSize index, ZyanUSize count)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
     if (!haystack || !needle || !found_index)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
@@ -813,7 +774,7 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
     const char* b = (const char*)needle->string.vector.data + needle->string.vector.size - 2;
     for (; s >= (const char*)haystack->string.vector.data; --s)
     {
-        if ((*s != *b) && ((*s ^ 32) != *b))
+        if (ZyanStringMapToLower(*s) != ZyanStringMapToLower(*b))
         {
             continue;
         }
@@ -830,9 +791,7 @@ ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack, const ZyanStringVie
                 *found_index = -1;
                 return ZYAN_STATUS_FALSE;
             }
-            const char c1 = *a--;
-            const char c2 = *b--;
-            if ((c1 != c2) && ((c1 ^ 32) != c2))
+            if (ZyanStringMapToLower(*a--) != ZyanStringMapToLower(*b--))
             {
                 break;
             }
