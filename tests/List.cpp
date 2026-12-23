@@ -88,6 +88,16 @@ ZyanUSize ListTestCounting::m_deallocate_calls = 0;
 /* ============================================================================================== */
 
 /**
+ * @brief   A constructor that fails.
+ *
+ * @return  `ZYAN_STATUS_FAILED`.
+ */
+static ZyanStatus FailConstructor(void*)
+{
+    return ZYAN_STATUS_FAILED;
+}
+
+/**
  * @brief   Returns the node at the given `index`.
  *
  * @param   list    A pointer to the `ZyanList` instance.
@@ -236,6 +246,30 @@ TEST(ListTest, RemovedNodeFreesCustomBuffer)
     const int item = 4;
     EXPECT_EQ(ZyanListPushBack(&list, &item), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(ZYAN_LIST_GET(int, tail), 3);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Insertion                                                                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST_F(ListTestCounting, EmplaceBackReturnsConstructorStatus)
+{
+    PushItems(&m_list, { 1 });
+
+    void* item;
+    EXPECT_EQ(ZyanListEmplaceBack(&m_list, &item, &FailConstructor), ZYAN_STATUS_FAILED);
+    EXPECT_EQ(GetSize(&m_list), static_cast<ZyanUSize>(1));
+    EXPECT_EQ(m_deallocate_calls, static_cast<ZyanUSize>(1));
+}
+
+TEST_F(ListTestCounting, EmplaceFrontReturnsConstructorStatus)
+{
+    PushItems(&m_list, { 1 });
+
+    void* item;
+    EXPECT_EQ(ZyanListEmplaceFront(&m_list, &item, &FailConstructor), ZYAN_STATUS_FAILED);
+    EXPECT_EQ(GetSize(&m_list), static_cast<ZyanUSize>(1));
+    EXPECT_EQ(m_deallocate_calls, static_cast<ZyanUSize>(1));
 }
 
 /* ---------------------------------------------------------------------------------------------- */
