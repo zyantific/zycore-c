@@ -256,6 +256,15 @@ TEST(StringTest, ViewInsideViewExHoldsCountCharacters)
     EXPECT_EQ(std::string(data, size), "world");
 }
 
+TEST(StringTest, ViewInsideBufferExTakesLengthZero)
+{
+    ZyanStringView view = {};
+    ASSERT_EQ(ZyanStringViewInsideBufferEx(&view, "abc", 0), ZYAN_STATUS_SUCCESS);
+    ZyanUSize size = 1;
+    EXPECT_EQ(ZyanStringViewGetSize(&view, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(0));
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */

@@ -293,7 +293,7 @@ ZyanStatus ZyanStringViewInsideBuffer(ZyanStringView* view, const char* string)
 
 ZyanStatus ZyanStringViewInsideBufferEx(ZyanStringView* view, const char* buffer, ZyanUSize length)
 {
-    if (!view || !buffer || !length)
+    if (!view || !buffer)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
