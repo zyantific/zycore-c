@@ -55,6 +55,21 @@
     (((threshold) != 0) && ((size) * (threshold) < (capacity)))
 
 /**
+ * Checks, if the given range lies within the passed vector.
+ *
+ * @param   vector  A pointer to the `ZyanVector` instance.
+ * @param   index   The index of the first element.
+ * @param   count   The number of elements.
+ *
+ * @return  `ZYAN_TRUE`, if the range lies within the vector or `ZYAN_FALSE`, if not.
+ *
+ * The check subtracts `index` from the size instead of adding it to `count`, because the sum can
+ * wrap around to a value within the size.
+ */
+#define ZYCORE_VECTOR_IS_RANGE_VALID(vector, index, count) \
+    (((index) <= (vector)->size) && ((count) <= (vector)->size - (index)))
+
+/**
  * Returns the offset of the element at the given `index`.
  *
  * @param   vector  A pointer to the `ZyanVector` instance.
@@ -611,7 +626,7 @@ ZyanStatus ZyanVectorDeleteRange(ZyanVector* vector, ZyanUSize index, ZyanUSize 
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-    if ((index > vector->size) || (count > vector->size - index))
+    if (!ZYCORE_VECTOR_IS_RANGE_VALID(vector, index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -694,7 +709,7 @@ ZyanStatus ZyanVectorFindEx(const ZyanVector* vector, const void* element, ZyanI
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-    if ((index > vector->size) || (count > vector->size - index))
+    if (!ZYCORE_VECTOR_IS_RANGE_VALID(vector, index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
@@ -739,7 +754,7 @@ ZyanStatus ZyanVectorBinarySearchEx(const ZyanVector* vector, const void* elemen
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
-    if ((index > vector->size) || (count > vector->size - index))
+    if (!ZYCORE_VECTOR_IS_RANGE_VALID(vector, index, count))
     {
         return ZYAN_STATUS_OUT_OF_RANGE;
     }
