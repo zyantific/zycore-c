@@ -112,6 +112,8 @@ TEST(UnnamedArgs, PerfectFit)
     ASSERT_NE(arg, nullptr);
     ASSERT_TRUE(arg->has_value);
     ASSERT_EQ(cvt_string_view(&arg->value), "xxx");
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -170,6 +172,8 @@ TEST(DashArg, MixedBoolAndValueArgs)
     ASSERT_STREQ(arg->def->name, "-n");
     ASSERT_TRUE(arg->has_value);
     ASSERT_EQ(cvt_string_view(&arg->value), "xxx");
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -217,6 +221,8 @@ TEST(DoubleDashArg, PerfectFit)
     ASSERT_STREQ(arg->def->name, "--stuff");
     ASSERT_TRUE(arg->has_value);
     ASSERT_EQ(cvt_string_view(&arg->value), "1337");
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -305,6 +311,8 @@ TEST(MixedArgs, Stuff)
     ASSERT_EQ(arg->def, nullptr);
     ASSERT_TRUE(arg->has_value);
     ASSERT_EQ(cvt_string_view(&arg->value), "woof.moo");
+
+    ASSERT_TRUE(ZYAN_SUCCESS(ZyanVectorDestroy(&parsed)));
 }
 
 /* ============================================================================================== */
