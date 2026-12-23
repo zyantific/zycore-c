@@ -29,6 +29,7 @@
  * @brief   Tests the `ZyanBitset` implementation.
  */
 
+#include <stdint.h>
 #include <gtest/gtest.h>
 #include <Zycore/Bitset.h>
 #include <Zycore/Types.h>
@@ -99,6 +100,16 @@ TEST(BitsetTest, AllIgnoresPaddingBits)
 /* ---------------------------------------------------------------------------------------------- */
 /* Size management                                                                                */
 /* ---------------------------------------------------------------------------------------------- */
+
+TEST(BitsetTest, InitBufferRejectsWrappedByteCount)
+{
+    ZyanBitset bitset;
+    ZyanU8 buffer[1];
+
+    // A byte count that wraps to 0 would fit the buffer
+    EXPECT_EQ(ZyanBitsetInitBuffer(&bitset, SIZE_MAX, buffer, sizeof(buffer)),
+        ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE);
+}
 
 TEST(BitsetTest, PopFromEmptySet)
 {
