@@ -46,7 +46,7 @@ jobs:
         run: |
           mkdir build
           cd build
-          cmake -DCMAKE_C_FLAGS=${{ matrix.platform.flags }} -DCMAKE_CXX_FLAGS=${{ matrix.platform.flags }} -DZYAN_DEV_MODE=ON ${{ matrix.mode.args }} ..
+          cmake -DCMAKE_BUILD_TYPE=${{ matrix.flavor }} -DCMAKE_C_FLAGS=${{ matrix.platform.flags }} -DCMAKE_CXX_FLAGS=${{ matrix.platform.flags }} -DZYAN_DEV_MODE=ON ${{ matrix.mode.args }} ..
 
       - name: Build
         run: |
