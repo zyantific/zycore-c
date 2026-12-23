@@ -495,17 +495,22 @@ ZYCORE_EXPORT ZyanStatus ZyanListPopFront(ZyanList* list);
  * @param   node    A pointer to the `ZyanListNode` struct.
  *
  * @return  A zyan status code.
+ *
+ * The `node` has to belong to the `list`. A pointer to the node is invalid after the call.
  */
 ZYCORE_EXPORT ZyanStatus ZyanListRemove(ZyanList* list, const ZyanListNode* node);
 
 /**
- * Removes multiple nodes from the list.
+ * Removes the nodes from `first` to `last` from the list, including both of them.
  *
  * @param   list    A pointer to the `ZyanList` instance.
  * @param   first   A pointer to the first node.
  * @param   last    A pointer to the last node.
  *
  * @return  A zyan status code.
+ *
+ * Both nodes have to belong to the `list`, and `last` has to be `first` or a node behind it.
+ * Pointers to the removed nodes are invalid after the call.
  */
 ZYCORE_EXPORT ZyanStatus ZyanListRemoveRange(ZyanList* list, const ZyanListNode* first,
     const ZyanListNode* last);

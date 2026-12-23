@@ -120,6 +120,43 @@ static ZyanStatus ZyanListDeallocateNode(ZyanList* list, ZyanListNode* node)
     return ZYAN_STATUS_SUCCESS;
 }
 
+/**
+ * Unlinks a node from the list, destroys its data and frees its memory.
+ *
+ * @param   list    A pointer to the `ZyanList` instance.
+ * @param   node    A pointer to the `ZyanListNode` struct.
+ *
+ * @return  A zyan status code.
+ */
+static ZyanStatus ZyanListRemoveNode(ZyanList* list, ZyanListNode* node)
+{
+    ZYAN_ASSERT(list);
+    ZYAN_ASSERT(node);
+
+    if (node->prev)
+    {
+        node->prev->next = node->next;
+    } else
+    {
+        list->head = node->next;
+    }
+    if (node->next)
+    {
+        node->next->prev = node->prev;
+    } else
+    {
+        list->tail = node->prev;
+    }
+    --list->size;
+
+    if (list->destructor)
+    {
+        list->destructor(ZYCORE_LIST_GET_NODE_DATA(node));
+    }
+
+    return ZyanListDeallocateNode(list, node);
+}
+
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
@@ -528,16 +565,30 @@ ZyanStatus ZyanListPopFront(ZyanList* list)
 
 ZyanStatus ZyanListRemove(ZyanList* list, const ZyanListNode* node)
 {
-    ZYAN_UNUSED(list);
-    ZYAN_UNUSED(node);
-    return ZYAN_STATUS_SUCCESS;
+    if (!list || !node)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    return ZyanListRemoveNode(list, (ZyanListNode*)node);
 }
 
 ZyanStatus ZyanListRemoveRange(ZyanList* list, const ZyanListNode* first, const ZyanListNode* last)
 {
-    ZYAN_UNUSED(list);
-    ZYAN_UNUSED(first);
-    ZYAN_UNUSED(last);
+    if (!list || !first || !last)
+    {
+        return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+
+    const ZyanListNode* const end = last->next;
+    ZyanListNode* node = (ZyanListNode*)first;
+    while (node != end)
+    {
+        ZyanListNode* const next = node->next;
+        ZYAN_CHECK(ZyanListRemoveNode(list, node));
+        node = next;
+    }
+
     return ZYAN_STATUS_SUCCESS;
 }
 
