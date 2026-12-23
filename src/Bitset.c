@@ -413,11 +413,12 @@ ZyanStatus ZyanBitsetPush(ZyanBitset* bitset, ZyanBool value)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    if ((bitset->size++ % 8) == 0)
+    if ((bitset->size % 8) == 0)
     {
         static const ZyanU8 zero = 0;
         ZYAN_CHECK(ZyanVectorPushBack(&bitset->bits, &zero));
     }
+    ++bitset->size;
 
     return ZyanBitsetAssign(bitset, bitset->size - 1, value);
 }
@@ -427,6 +428,10 @@ ZyanStatus ZyanBitsetPop(ZyanBitset* bitset)
     if (!bitset)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
+    }
+    if (bitset->size == 0)
+    {
+        return ZYAN_STATUS_OUT_OF_RANGE;
     }
 
     if ((--bitset->size % 8) == 0)

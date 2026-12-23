@@ -107,6 +107,35 @@ TEST(BitsetTest, AllIgnoresPaddingBits)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+/* Size management                                                                                */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(BitsetTest, PopFromEmptySet)
+{
+    ZyanBitset bitset;
+
+    ASSERT_EQ(ZyanBitsetInit(&bitset, 0), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanBitsetPop(&bitset), ZYAN_STATUS_OUT_OF_RANGE);
+    ZyanUSize size;
+    ASSERT_EQ(ZyanBitsetGetSize(&bitset, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(0));
+    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(BitsetTest, PushToFullBuffer)
+{
+    ZyanBitset bitset;
+    ZyanU8 buffer[1];
+
+    ASSERT_EQ(ZyanBitsetInitBuffer(&bitset, 8, buffer, sizeof(buffer)), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanBitsetPush(&bitset, ZYAN_TRUE), ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE);
+    ZyanUSize size;
+    ASSERT_EQ(ZyanBitsetGetSize(&bitset, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(8));
+    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
 /* Entry point                                                                                    */
