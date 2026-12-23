@@ -59,6 +59,19 @@ static ZyanU32 CountEvaluation(int& calls)
 /* Tests                                                                                          */
 /* ============================================================================================== */
 
+TEST(MacrosTest, UnreachableIsOneStatement)
+{
+    bool flag = false;
+    int value = 0;
+
+    if (flag)
+        ZYAN_UNREACHABLE;
+    else
+        value = 1;
+
+    EXPECT_EQ(value, 1);
+}
+
 TEST(MacrosTest, AlignDownKeepsAlignedValue)
 {
     EXPECT_EQ(ZYAN_ALIGN_DOWN(0x2000, 0x1000), 0x2000);

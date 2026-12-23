@@ -447,7 +447,7 @@
 #   elif defined(ZYAN_ICC)
 #       ifdef ZYAN_WINDOWS
 #           include <stdlib.h> // "missing return statement" workaround
-#           define ZYAN_UNREACHABLE __assume(0); (void)abort()
+#           define ZYAN_UNREACHABLE do { __assume(0); abort(); } while (0)
 #       else
 #           define ZYAN_UNREACHABLE __builtin_unreachable()
 #       endif
@@ -462,7 +462,7 @@
 #   define ZYAN_UNREACHABLE for(;;)
 #else
 #   include <stdlib.h>
-#   define ZYAN_UNREACHABLE { assert(0); abort(); }
+#   define ZYAN_UNREACHABLE do { assert(0); abort(); } while (0)
 #endif
 
 /* ============================================================================================== */
