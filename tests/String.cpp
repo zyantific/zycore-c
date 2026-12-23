@@ -355,6 +355,7 @@ TEST(StringTest, LPosTakesTheLengthOfTheNeedle)
 
     EXPECT_EQ(Search(ZyanStringLPos, haystack, ViewOf("abX", 2)), FoundAt(1));
     EXPECT_EQ(Search(ZyanStringLPosI, haystack, ViewOf("ABX", 2)), FoundAt(1));
+    EXPECT_EQ(Search(ZyanStringLPos, haystack, ViewOf("")), NOT_FOUND);
 }
 
 TEST(StringTest, LPosFindsAWholeMatchInsideTheRange)
