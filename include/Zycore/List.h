@@ -231,8 +231,10 @@ ZYCORE_EXPORT ZyanStatus ZyanListInitEx(ZyanList* list, ZyanUSize element_size,
  *
  * @return  A zyan status code.
  *
- * The buffer capacity required to store `n` elements of type `T` is be calculated by:
- * `size = n * sizeof(ZyanListNode) + n * sizeof(T)`
+ * The buffer has to be aligned for a pointer and for the type of the elements.
+ *
+ * The buffer capacity required to store `n` elements of type `T` is calculated by:
+ * `size = n * ZYAN_ALIGN_UP(sizeof(ZyanListNode) + sizeof(T), sizeof(void*))`
  *
  * Finalization is not required for instances created by this function.
  */

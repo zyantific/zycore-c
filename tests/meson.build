@@ -39,6 +39,15 @@ if tests_req
     ),
     protocol: 'gtest',
   )
+  test(
+    'list',
+    executable(
+      'test_list',
+      'List.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
 endif
 
 summary(

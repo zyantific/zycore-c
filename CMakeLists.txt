@@ -298,6 +298,7 @@ if (ZYCORE_BUILD_TESTS)
     zyan_add_test("Vector")
     zyan_add_test("ArgParse")
     zyan_add_test("Bitset")
+    zyan_add_test("List")
 endif ()
 
 # =============================================================================================== #

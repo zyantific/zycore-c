@@ -76,13 +76,16 @@ static ZyanStatus ZyanListAllocateNode(ZyanList* list, ZyanListNode** node)
             list->first_unused = (*node)->next;
         } else
         {
-            const ZyanUSize size = list->size * (sizeof(ZyanListNode) + list->element_size);
-            if (size + (sizeof(ZyanListNode) + list->element_size) > list->capacity)
+            // Each node starts with two pointers, so its address has to be aligned for them. The
+            // last node needs no padding behind it
+            const ZyanUSize node_size = sizeof(ZyanListNode) + list->element_size;
+            const ZyanUSize offset = list->size * ZYAN_ALIGN_UP(node_size, sizeof(void*));
+            if (offset + node_size > list->capacity)
             {
                 return ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE;
             }
 
-            *node = (ZyanListNode*)((ZyanU8*)list->buffer + size);
+            *node = (ZyanListNode*)((ZyanU8*)list->buffer + offset);
         }
     }
 
