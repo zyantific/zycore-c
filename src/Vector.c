@@ -542,7 +542,16 @@ ZyanStatus ZyanVectorEmplaceEx(ZyanVector* vector, ZyanUSize index, void** eleme
     *element = ZYCORE_VECTOR_OFFSET(vector, index);
     if (constructor)
     {
-        ZYAN_CHECK(constructor(*element));
+        const ZyanStatus status = constructor(*element);
+        if (!ZYAN_SUCCESS(status))
+        {
+            // `ZyanVectorShiftLeft` moves the elements up to the size, so the new element has to
+            // count for the call
+            ++vector->size;
+            ZYAN_CHECK(ZyanVectorShiftLeft(vector, index, 1));
+            --vector->size;
+            return status;
+        }
     }
 
     ++vector->size;

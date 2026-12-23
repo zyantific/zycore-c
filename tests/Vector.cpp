@@ -144,6 +144,19 @@ static void CountDestructorCall(void* object)
 }
 
 /**
+ * @brief   A constructor for `ZyanU64` objects that changes the object and fails.
+ *
+ * @param   object  A pointer to the object.
+ *
+ * @return  `ZYAN_STATUS_FAILED`.
+ */
+static ZyanStatus FailConstructor(void* object)
+{
+    *static_cast<ZyanU64*>(object) = 0xDEAD;
+    return ZYAN_STATUS_FAILED;
+}
+
+/**
  * @brief   A `reallocate()` function that fails.
  *
  * @return  `ZYAN_STATUS_NOT_ENOUGH_MEMORY`.
@@ -560,6 +573,34 @@ TEST(VectorTest, EmptyRangeChangesNothing)
     ZyanUSize size;
     ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(size, static_cast<ZyanUSize>(4));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, FailedConstructorRestoresElements)
+{
+    static const ZyanU64 elements[3] =
+    {
+        1, 2, 3
+    };
+
+    ZyanU64 buffer[4];
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitCustomBuffer(&vector, sizeof(ZyanU64), &buffer,
+        ZYAN_ARRAY_LENGTH(buffer), nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    void* element_new;
+    EXPECT_EQ(ZyanVectorEmplaceEx(&vector, 0, &element_new, &FailConstructor),
+        ZYAN_STATUS_FAILED);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(3));
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 0), 1);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 1), 2);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 2), 3);
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
