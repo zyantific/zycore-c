@@ -153,6 +153,43 @@ static ZyanStatus FailReallocate(ZyanAllocator*, void**, ZyanUSize, ZyanUSize)
     return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
 }
 
+/**
+ * @brief   An allocator without memory that keeps the capacity of the last `reallocate()` request.
+ */
+struct RecordingAllocator
+{
+    ZyanAllocator base;
+    ZyanUSize requested;
+};
+
+/**
+ * @brief   The `allocate()` function of the `RecordingAllocator`.
+ *
+ * @param   allocator   A pointer to the `ZyanAllocator` instance.
+ * @param   p           Receives `allocator`, a pointer without memory for the elements.
+ *
+ * @return  A zyan status code.
+ */
+static ZyanStatus AllocateNothing(ZyanAllocator* allocator, void** p, ZyanUSize, ZyanUSize)
+{
+    *p = allocator;
+    return ZYAN_STATUS_SUCCESS;
+}
+
+/**
+ * @brief   The `reallocate()` function of the `RecordingAllocator`. Records the request and fails.
+ *
+ * @param   allocator   A pointer to the `ZyanAllocator` instance.
+ * @param   n           The requested capacity.
+ *
+ * @return  `ZYAN_STATUS_NOT_ENOUGH_MEMORY`.
+ */
+static ZyanStatus RecordReallocate(ZyanAllocator* allocator, void**, ZyanUSize, ZyanUSize n)
+{
+    reinterpret_cast<RecordingAllocator*>(allocator)->requested = n;
+    return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+}
+
 /* ============================================================================================== */
 /* Tests                                                                                          */
 /* ============================================================================================== */
@@ -377,6 +414,20 @@ TEST(VectorTest, InitRejectsWrappedSize)
         ZYAN_STATUS_NOT_ENOUGH_MEMORY);
 }
 
+TEST(VectorTest, ResizeRejectsWrappedCapacity)
+{
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU32), 0, nullptr), ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorResize(&vector, SIZE_MAX / 2 + 1), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize size;
+    ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(size, static_cast<ZyanUSize>(0));
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
 TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)
 {
     ZyanAllocator allocator;
@@ -395,6 +446,41 @@ TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)
     EXPECT_EQ(size, static_cast<ZyanUSize>(8));
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, WrappedGrowthRequestsRoomForElements)
+{
+    RecordingAllocator allocator;
+    ASSERT_EQ(ZyanAllocatorInit(&allocator.base, &AllocateNothing, &RecordReallocate,
+        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
+
+    // The largest size whose product with the growth factor 255 does not wrap
+    const ZyanUSize limit = SIZE_MAX / 255;
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU8), limit + 3, nullptr, &allocator.base,
+        255, 1), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorResize(&vector, limit + 3), ZYAN_STATUS_SUCCESS);
+
+    const ZyanU8 element = 0;
+    EXPECT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    EXPECT_EQ(ZyanVectorInsertRange(&vector, limit + 3, &element, 1),
+        ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    void* element_new;
+    EXPECT_EQ(ZyanVectorEmplace(&vector, &element_new, nullptr), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 4);
+
+    EXPECT_EQ(ZyanVectorPopBack(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 2);
+
+    EXPECT_EQ(ZyanVectorDelete(&vector, limit + 1), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+    EXPECT_EQ(allocator.requested, limit + 1);
+
+    // The vector is not destroyed, because its data pointer does not come from the heap
 }
 
 TEST_P(VectorTestFilled, ElementAccess)

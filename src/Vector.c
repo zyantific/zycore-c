@@ -119,6 +119,24 @@ static ZyanStatus ZyanVectorReallocate(ZyanVector* vector, ZyanUSize capacity)
 }
 
 /**
+ * Returns the capacity to request for the given number of elements.
+ *
+ * @param   vector  A pointer to the `ZyanVector` instance.
+ * @param   size    The number of elements.
+ *
+ * @return  The product of `size` and the growth factor, or `size`, if the product exceeds the
+ *          largest value of `ZyanUSize`.
+ */
+static ZyanUSize ZyanVectorCalculateCapacity(const ZyanVector* vector, ZyanUSize size)
+{
+    ZYAN_ASSERT(vector);
+    ZYAN_ASSERT(vector->growth_factor >= 1);
+
+    // The growth factor only adds spare room, so `size` is enough where the product would wrap
+    return (size > (ZyanUSize)-1 / vector->growth_factor) ? size : size * vector->growth_factor;
+}
+
+/**
  * Shifts all elements starting at the specified `index` by the amount of `count` to the left.
  *
  * @param   vector  A pointer to the `ZyanVector` instance.
@@ -432,7 +450,7 @@ ZyanStatus ZyanVectorPushBack(ZyanVector* vector, const void* element)
     if (ZYCORE_VECTOR_SHOULD_GROW(vector->size + 1, vector->capacity))
     {
         ZYAN_CHECK(ZyanVectorReallocate(vector,
-            ZYAN_MAX(1, (ZyanUSize)((vector->size + 1) * vector->growth_factor))));
+            ZyanVectorCalculateCapacity(vector, vector->size + 1)));
     }
 
     void* const offset = ZYCORE_VECTOR_OFFSET(vector, vector->size);
@@ -466,7 +484,7 @@ ZyanStatus ZyanVectorInsertRange(ZyanVector* vector, ZyanUSize index, const void
     if (ZYCORE_VECTOR_SHOULD_GROW(vector->size + count, vector->capacity))
     {
         ZYAN_CHECK(ZyanVectorReallocate(vector,
-            ZYAN_MAX(1, (ZyanUSize)((vector->size + count) * vector->growth_factor))));
+            ZyanVectorCalculateCapacity(vector, vector->size + count)));
     }
 
     if (index < vector->size)
@@ -509,7 +527,7 @@ ZyanStatus ZyanVectorEmplaceEx(ZyanVector* vector, ZyanUSize index, void** eleme
     if (ZYCORE_VECTOR_SHOULD_GROW(vector->size + 1, vector->capacity))
     {
         ZYAN_CHECK(ZyanVectorReallocate(vector,
-            ZYAN_MAX(1, (ZyanUSize)((vector->size + 1) * vector->growth_factor))));
+            ZyanVectorCalculateCapacity(vector, vector->size + 1)));
     }
 
     if (index < vector->size)
@@ -597,8 +615,7 @@ ZyanStatus ZyanVectorDeleteRange(ZyanVector* vector, ZyanUSize index, ZyanUSize 
     vector->size -= count;
     if (ZYCORE_VECTOR_SHOULD_SHRINK(vector->size, vector->capacity, vector->shrink_threshold))
     {
-        return ZyanVectorReallocate(vector,
-            ZYAN_MAX(1, (ZyanUSize)(vector->size * vector->growth_factor)));
+        return ZyanVectorReallocate(vector, ZyanVectorCalculateCapacity(vector, vector->size));
     }
 
     return ZYAN_STATUS_SUCCESS;
@@ -623,8 +640,7 @@ ZyanStatus ZyanVectorPopBack(ZyanVector* vector)
     --vector->size;
     if (ZYCORE_VECTOR_SHOULD_SHRINK(vector->size, vector->capacity, vector->shrink_threshold))
     {
-        return ZyanVectorReallocate(vector,
-            ZYAN_MAX(1, (ZyanUSize)(vector->size * vector->growth_factor)));
+        return ZyanVectorReallocate(vector, ZyanVectorCalculateCapacity(vector, vector->size));
     }
 
     return ZYAN_STATUS_SUCCESS;
@@ -775,8 +791,7 @@ ZyanStatus ZyanVectorResizeEx(ZyanVector* vector, ZyanUSize size, const void* in
     if (ZYCORE_VECTOR_SHOULD_GROW(size, vector->capacity) ||
         ZYCORE_VECTOR_SHOULD_SHRINK(size, vector->capacity, vector->shrink_threshold))
     {
-        ZYAN_ASSERT(vector->growth_factor >= 1);
-        ZYAN_CHECK(ZyanVectorReallocate(vector, (ZyanUSize)(size * vector->growth_factor)));
+        ZYAN_CHECK(ZyanVectorReallocate(vector, ZyanVectorCalculateCapacity(vector, size)));
     }
 
     if (initializer && (size > vector->size))
