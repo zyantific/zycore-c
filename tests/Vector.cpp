@@ -388,16 +388,12 @@ TEST_P(VectorTestFilled, Delete)
     {
         const ZyanU64 element_out = ZYAN_VECTOR_GET(ZyanU64, &m_vector, i);
 
-        if ((i >= half) && (i < half + count))
-        {
-            EXPECT_EQ(element_out, i + count);
-        } else
         if (i < half)
         {
             EXPECT_EQ(element_out, i);
         } else
         {
-            EXPECT_EQ(element_out, i - count);
+            EXPECT_EQ(element_out, i + count);
         }
     }
 }
