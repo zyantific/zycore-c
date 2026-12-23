@@ -32,6 +32,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 #include <gtest/gtest.h>
 #include <Zycore/Allocator.h>
@@ -119,6 +120,15 @@ static ZyanStringView ViewOf(const char* text)
     return view;
 }
 
+// A zeroed view that `ZyanStringViewInsideBufferEx` fills
+static ZyanStringView ViewOf(const char* buffer, ZyanUSize length)
+{
+    ZyanStringView view = {};
+    EXPECT_EQ(ZyanStringViewInsideBufferEx(&view, buffer, length), ZYAN_STATUS_SUCCESS);
+
+    return view;
+}
+
 // A string with the content `text` that `ZyanStringDuplicateCustomBuffer` creates in the `buffer`
 // of the caller
 template <std::size_t N>
@@ -142,6 +152,27 @@ static std::string TextOf(const ZyanString& string)
     EXPECT_EQ(data[size], '\0');
 
     return std::string(data, size);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Comparing                                                                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+using Comparison = std::pair<ZyanStatus, ZyanI32>;
+
+static const Comparison EQUAL(ZYAN_STATUS_TRUE, 0);
+static const Comparison GREATER(ZYAN_STATUS_FALSE, 1);
+static const Comparison LOWER(ZYAN_STATUS_FALSE, -1);
+
+// The status and the result of a call of `compare`
+static Comparison Compare(decltype(&ZyanStringCompare) compare, const ZyanStringView& s1,
+    const ZyanStringView& s2)
+{
+    // No comparison gives 2, so a call that leaves the result unwritten fails the test
+    ZyanI32 result = 2;
+    const ZyanStatus status = compare(&s1, &s2, &result);
+
+    return Comparison(status, result);
 }
 
 /* ============================================================================================== */
@@ -277,6 +308,40 @@ TEST(StringTest, GetCharOfAView)
     EXPECT_EQ(value, 'o');
     EXPECT_EQ(ZyanStringGetChar(&view, 5, &value), ZYAN_STATUS_OUT_OF_RANGE);
     EXPECT_EQ(ZyanStringGetChar(&view, SIZE_MAX, &value), ZYAN_STATUS_OUT_OF_RANGE);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Comparing                                                                                      */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, CompareStopsAtTheEndOfAView)
+{
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("abcX", 3), ViewOf("abcY", 3)), EQUAL);
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("abcX", 3), ViewOf("ABCY", 3)), EQUAL);
+}
+
+TEST(StringTest, CompareOrdersByTheFirstDifference)
+{
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("b"), ViewOf("aa")), GREATER);
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("aa"), ViewOf("b")), LOWER);
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("ab"), ViewOf("abc")), LOWER);
+
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("B"), ViewOf("aa")), GREATER);
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("AB"), ViewOf("abc")), LOWER);
+}
+
+TEST(StringTest, CompareOrdersByUnsignedCharacters)
+{
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("a"), ViewOf("B")), GREATER);
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("A"), ViewOf("a")), LOWER);
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("a"), ViewOf("A")), GREATER);
+    EXPECT_EQ(Compare(ZyanStringCompare, ViewOf("\x80"), ViewOf("a")), GREATER);
+}
+
+TEST(StringTest, CompareIIgnoresTheCaseOfLettersAlone)
+{
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("["), ViewOf("{")), LOWER);
+    EXPECT_EQ(Compare(ZyanStringCompareI, ViewOf("aBc"), ViewOf("AbC")), EQUAL);
 }
 
 /* ---------------------------------------------------------------------------------------------- */

@@ -851,6 +851,9 @@ ZYCORE_EXPORT ZyanStatus ZyanStringRPosIEx(const ZyanStringView* haystack,
  *
  * @return  `ZYAN_STATUS_TRUE`, if the strings are equal, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
+ *
+ * Characters compare as unsigned values. If one string is a prefix of the other one, the shorter
+ * string is the lower one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2,
     ZyanI32* result);
@@ -871,6 +874,10 @@ ZYCORE_EXPORT ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanS
  *
  * @return  `ZYAN_STATUS_TRUE`, if the strings are equal, `ZYAN_STATUS_FALSE`, if not, or another
  *          zyan status code, if an error occurred.
+ *
+ * This function ignores the case of the ASCII letters alone. Characters compare as unsigned values,
+ * uppercase letters as their lowercase form. If one string is a prefix of the other one, the
+ * shorter string is the lower one.
  */
 ZYCORE_EXPORT ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2,
     ZyanI32* result);

@@ -44,6 +44,22 @@
       ZYAN_ASSERT(*(char*)((ZyanU8*)(string)->vector.data + (string)->vector.size - 1) == '\0');
 
 /* ============================================================================================== */
+/* Internal functions                                                                             */
+/* ============================================================================================== */
+
+/**
+ * Maps the ASCII letters 'A' to 'Z' to lowercase and returns each other character unchanged.
+ *
+ * @param   c   The character.
+ *
+ * @return  The mapped character as an unsigned value.
+ */
+static unsigned char ZyanStringMapToLower(char c)
+{
+    return (unsigned char)(((c >= 'A') && (c <= 'Z')) ? (c | 32) : c);
+}
+
+/* ============================================================================================== */
 /* Exported functions                                                                             */
 /* ============================================================================================== */
 
@@ -839,92 +855,58 @@ ZyanStatus ZyanStringCompare(const ZyanStringView* s1, const ZyanStringView* s2,
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    if (s1->string.vector.size < s2->string.vector.size)
+    const char* const a = (const char*)s1->string.vector.data;
+    const char* const b = (const char*)s2->string.vector.data;
+    for (ZyanUSize i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
     {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-    if (s1->string.vector.size > s2->string.vector.size)
-    {
-        *result =  1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* const a = (char*)s1->string.vector.data;
-    const char* const b = (char*)s2->string.vector.data;
-    ZyanUSize i;
-    for (i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
-    {
-        if (a[i] == b[i])
+        const unsigned char c1 = (unsigned char)a[i];
+        const unsigned char c2 = (unsigned char)b[i];
+        if (c1 != c2)
         {
-            continue;
+            *result = (c1 < c2) ? -1 : 1;
+            return ZYAN_STATUS_FALSE;
         }
-        break;
     }
 
-    if (a[i] == b[i])
+    if (s1->string.vector.size == s2->string.vector.size)
     {
         *result = 0;
         return ZYAN_STATUS_TRUE;
     }
 
-    if ((a[i] | 32) < (b[i] | 32))
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    *result = 1;
+    // The shorter string is a prefix of the longer one
+    *result = (s1->string.vector.size < s2->string.vector.size) ? -1 : 1;
     return ZYAN_STATUS_FALSE;
 }
 
 ZyanStatus ZyanStringCompareI(const ZyanStringView* s1, const ZyanStringView* s2, ZyanI32* result)
 {
-    // This solution assumes that characters are represented using ASCII representation, i.e.,
-    // codes for 'a', 'b', 'c', .. 'z' are 97, 98, 99, .. 122 respectively. And codes for 'A',
-    // 'B', 'C', .. 'Z' are 65, 66, .. 95 respectively.
-
     if (!s1 || !s2)
     {
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    if (s1->string.vector.size < s2->string.vector.size)
+    const char* const a = (const char*)s1->string.vector.data;
+    const char* const b = (const char*)s2->string.vector.data;
+    for (ZyanUSize i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
     {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-    if (s1->string.vector.size > s2->string.vector.size)
-    {
-        *result =  1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    const char* const a = (char*)s1->string.vector.data;
-    const char* const b = (char*)s2->string.vector.data;
-    ZyanUSize i;
-    for (i = 0; (i + 1 < s1->string.vector.size) && (i + 1 < s2->string.vector.size); ++i)
-    {
-        if ((a[i] == b[i]) || ((a[i] ^ 32) == b[i]))
+        const unsigned char c1 = ZyanStringMapToLower(a[i]);
+        const unsigned char c2 = ZyanStringMapToLower(b[i]);
+        if (c1 != c2)
         {
-            continue;
+            *result = (c1 < c2) ? -1 : 1;
+            return ZYAN_STATUS_FALSE;
         }
-        break;
     }
 
-    if (a[i] == b[i])
+    if (s1->string.vector.size == s2->string.vector.size)
     {
         *result = 0;
         return ZYAN_STATUS_TRUE;
     }
 
-    if ((a[i] | 32) < (b[i] | 32))
-    {
-        *result = -1;
-        return ZYAN_STATUS_FALSE;
-    }
-
-    *result = 1;
+    // The shorter string is a prefix of the longer one
+    *result = (s1->string.vector.size < s2->string.vector.size) ? -1 : 1;
     return ZYAN_STATUS_FALSE;
 }
 
