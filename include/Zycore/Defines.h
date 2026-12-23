@@ -153,10 +153,11 @@
 /* Kernel mode detection                                                                          */
 /* ============================================================================================== */
 
+// GNU/kFreeBSD defines `__FreeBSD_kernel__` in user code too, and it defines no `__FreeBSD__`.
 #if (defined(ZYAN_WINDOWS) && defined(_KERNEL_MODE)) || \
     (defined(ZYAN_APPLE) && defined(KERNEL)) || \
     (defined(ZYAN_LINUX) && defined(__KERNEL__)) || \
-    (defined(__FreeBSD_kernel__))
+    ((defined(ZYAN_FREEBSD) || defined(__FreeBSD_kernel__)) && defined(_KERNEL))
 #   define ZYAN_KERNEL
 #else
 #   define ZYAN_USER
