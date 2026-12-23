@@ -68,7 +68,7 @@ endif ()
 # =============================================================================================== #
 
 # Search for GoogleTest, and fallback to downloading it if not found
-if (ZYCORE_BUILD_TESTS)
+if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
     find_package(GTest QUIET)
     if (GTest_FOUND)
         # CMake 3.20 and upstream GTestConfig.cmake
@@ -256,7 +256,7 @@ endif ()
 # Examples                                                                                        #
 # =============================================================================================== #
 
-if (ZYCORE_BUILD_EXAMPLES)
+if (ZYCORE_BUILD_EXAMPLES AND NOT ZYAN_NO_LIBC)
     add_executable("String" "examples/String.c")
     zyan_set_common_flags("String" "Zycore")
     target_link_libraries("String" "Zycore")
@@ -292,7 +292,7 @@ function (zyan_add_test test)
     add_test("${test}" "Test${test}")
 endfunction ()
 
-if (ZYCORE_BUILD_TESTS)
+if (ZYCORE_BUILD_TESTS AND NOT ZYAN_NO_LIBC)
     enable_language(CXX)
     enable_testing()
     zyan_add_test("String")
