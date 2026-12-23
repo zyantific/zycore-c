@@ -384,6 +384,7 @@ TEST(StringTest, PosIIgnoresTheCaseOfLettersAlone)
     EXPECT_EQ(Search(ZyanStringRPosI, brackets, ViewOf("{0")), NOT_FOUND);
 
     const ZyanStringView letters = ViewOf("aXb");
+    EXPECT_EQ(Search(ZyanStringLPos, letters, ViewOf("x")), NOT_FOUND);
     EXPECT_EQ(Search(ZyanStringLPosI, letters, ViewOf("x")), FoundAt(1));
     EXPECT_EQ(Search(ZyanStringRPosI, letters, ViewOf("x")), FoundAt(1));
 }
