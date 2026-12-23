@@ -1038,7 +1038,10 @@ ZyanStatus ZyanStringReserve(ZyanString* string, ZyanUSize capacity)
         return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 
-    return ZyanVectorReserve(&string->vector, capacity);
+    // The vector counts the terminating '\0' character. The largest capacity goes to it unchanged
+    // and fails there, because `capacity + 1` would wrap to 0 and succeed
+    return ZyanVectorReserve(&string->vector,
+        (capacity == (ZyanUSize)-1) ? capacity : capacity + 1);
 }
 
 ZyanStatus ZyanStringShrinkToFit(ZyanString* string)

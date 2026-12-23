@@ -280,6 +280,20 @@ TEST(StringTest, GetCharOfAView)
 }
 
 /* ---------------------------------------------------------------------------------------------- */
+/* Memory management                                                                              */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(StringTest, ReserveCountsTheTerminator)
+{
+    char buffer[101];
+    ZyanString string = FixedString(buffer, "");
+
+    EXPECT_EQ(ZyanStringReserve(&string, 100), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanStringReserve(&string, 101), ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE);
+    EXPECT_EQ(ZyanStringReserve(&string, SIZE_MAX), ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
 /* Entry point                                                                                    */
