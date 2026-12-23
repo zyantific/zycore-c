@@ -83,6 +83,9 @@ typedef void(*ZyanThreadTlsCallback)(void* data);
  * @param   name        The callback function name.
  * @param   param_type  The callback data parameter type.
  * @param   param_name  The callback data parameter name.
+ *
+ * The `param_type` has to be `void` for a callback that matches `ZyanThreadTlsCallback`. The body
+ * of the callback converts the pointer to the type of its data.
  */
 #define ZYAN_THREAD_DECLARE_TLS_CALLBACK(name, param_type, param_name) \
     void name(param_type* param_name)
@@ -127,6 +130,9 @@ typedef PFLS_CALLBACK_FUNCTION ZyanThreadTlsCallback;
  * @param   name        The callback function name.
  * @param   param_type  The callback data parameter type.
  * @param   param_name  The callback data parameter name.
+ *
+ * The `param_type` has to be `void` for a callback that matches `ZyanThreadTlsCallback`. The body
+ * of the callback converts the pointer to the type of its data.
  */
 #define ZYAN_THREAD_DECLARE_TLS_CALLBACK(name, param_type, param_name) \
     VOID NTAPI name(param_type* param_name)
@@ -149,6 +155,9 @@ typedef PFLS_CALLBACK_FUNCTION ZyanThreadTlsCallback;
  * Returns the handle of the current thread.
  *
  * @param   thread  Receives the handle of the current thread.
+ *
+ * On Windows, the handle is the pseudo-handle of `GetCurrentThread`, which stands for the calling
+ * thread in each thread that uses it. On POSIX platforms, the handle names one thread.
  *
  * @return  A zyan status code.
  */
