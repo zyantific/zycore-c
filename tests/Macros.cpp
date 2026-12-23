@@ -49,7 +49,6 @@
 /* Helper functions                                                                               */
 /* ============================================================================================== */
 
-// Increments `calls` and returns 0x1234
 static ZyanU32 CountEvaluation(int& calls)
 {
     ++calls;
