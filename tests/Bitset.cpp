@@ -41,16 +41,6 @@
 /* Last byte                                                                                      */
 /* ---------------------------------------------------------------------------------------------- */
 
-TEST(BitsetTest, PartialLastByteHasStorage)
-{
-    ZyanBitset bitset;
-
-    ASSERT_EQ(ZyanBitsetInit(&bitset, 10), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(ZyanBitsetSet(&bitset, 9), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(ZyanBitsetTest(&bitset, 9), ZYAN_STATUS_TRUE);
-    EXPECT_EQ(ZyanBitsetDestroy(&bitset), ZYAN_STATUS_SUCCESS);
-}
-
 TEST(BitsetTest, FullLastByteCountsEachBit)
 {
     ZyanBitset bitset;

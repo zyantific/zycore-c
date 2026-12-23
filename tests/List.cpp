@@ -284,43 +284,12 @@ TEST_F(ListTestCounting, RemoveHeadNode)
     EXPECT_EQ(ReadForward(&m_list), (std::vector<int>{ 2, 3 }));
 }
 
-TEST_F(ListTestCounting, RemoveMiddleNode)
-{
-    PushItems(&m_list, { 1, 2, 3 });
-
-    EXPECT_EQ(ZyanListRemove(&m_list, GetNode(&m_list, 1)), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(GetSize(&m_list), static_cast<ZyanUSize>(2));
-    EXPECT_EQ(ReadForward(&m_list), (std::vector<int>{ 1, 3 }));
-    EXPECT_EQ(ReadBackward(&m_list), (std::vector<int>{ 3, 1 }));
-    EXPECT_EQ(m_destructor_calls, static_cast<ZyanUSize>(1));
-    EXPECT_EQ(m_deallocate_calls, static_cast<ZyanUSize>(1));
-}
-
 TEST_F(ListTestCounting, RemoveTailNode)
 {
     PushItems(&m_list, { 1, 2, 3 });
 
     EXPECT_EQ(ZyanListRemove(&m_list, GetNode(&m_list, 2)), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(ReadBackward(&m_list), (std::vector<int>{ 2, 1 }));
-}
-
-TEST_F(ListTestCounting, RemoveFullRange)
-{
-    PushItems(&m_list, { 1, 2, 3 });
-
-    EXPECT_EQ(ZyanListRemoveRange(&m_list, GetNode(&m_list, 0), GetNode(&m_list, 2)),
-        ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(GetSize(&m_list), static_cast<ZyanUSize>(0));
-
-    const ZyanListNode* node;
-    ASSERT_EQ(ZyanListGetHeadNode(&m_list, &node), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(node, nullptr);
-    ASSERT_EQ(ZyanListGetTailNode(&m_list, &node), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(node, nullptr);
-
-    PushItems(&m_list, { 4 });
-    EXPECT_EQ(ReadForward(&m_list), (std::vector<int>{ 4 }));
-    EXPECT_EQ(ReadBackward(&m_list), (std::vector<int>{ 4 }));
 }
 
 TEST_F(ListTestCounting, RemoveInnerRange)

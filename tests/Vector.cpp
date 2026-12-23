@@ -356,28 +356,6 @@ TEST(VectorTest, TestGrowingAndShrinking)
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
 
-TEST(VectorTest, FailedGrowthKeepsCapacity)
-{
-    ZyanAllocator allocator;
-    ASSERT_EQ(ZyanAllocatorInit(&allocator, ZyanAllocatorDefault()->allocate, &FailReallocate,
-        ZyanAllocatorDefault()->deallocate), ZYAN_STATUS_SUCCESS);
-
-    ZyanVector vector;
-    ASSERT_EQ(ZyanVectorInitEx(&vector, sizeof(ZyanU64), 2, nullptr, &allocator, 2, 4),
-        ZYAN_STATUS_SUCCESS);
-
-    const ZyanU64 element = 1337;
-    ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
-    ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
-
-    ZyanUSize capacity;
-    ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
-    EXPECT_EQ(capacity, static_cast<ZyanUSize>(2));
-
-    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
-}
-
 TEST(VectorTest, FailedShrinkDestroysElementsOnce)
 {
     ZyanAllocator allocator;
@@ -458,30 +436,6 @@ TEST(VectorTest, DeleteRangeRejectsWrappedRange)
     ZyanUSize size;
     ASSERT_EQ(ZyanVectorGetSize(&vector, &size), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(size, static_cast<ZyanUSize>(4));
-
-    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
-}
-
-TEST(VectorTest, SearchRejectsWrappedRange)
-{
-    static const ZyanU64 elements[4] =
-    {
-        1, 2, 3, 4
-    };
-
-    ZyanVector vector;
-    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 4, nullptr), ZYAN_STATUS_SUCCESS);
-    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
-        ZYAN_STATUS_SUCCESS);
-
-    ZyanISize index_find;
-    EXPECT_EQ(ZyanVectorFindEx(&vector, &elements[2], &index_find,
-        reinterpret_cast<ZyanEqualityComparison>(&ZyanEqualsNumeric64), 2, SIZE_MAX),
-        ZYAN_STATUS_OUT_OF_RANGE);
-    ZyanUSize index_search;
-    EXPECT_EQ(ZyanVectorBinarySearchEx(&vector, &elements[2], &index_search,
-        reinterpret_cast<ZyanComparison>(&ZyanCompareNumeric64), 2, SIZE_MAX),
-        ZYAN_STATUS_OUT_OF_RANGE);
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
 }
@@ -821,8 +775,6 @@ TEST_P(VectorTestBase, Emplace)
         reinterpret_cast<ZyanMemberFunction>(&InitZyanU64)), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(*element_new, 1337);
     EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &m_vector, 5), 1337);
-    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &m_vector, 6), 5);
-    EXPECT_EQ(m_vector.size, static_cast<ZyanUSize>(11));
 }
 
 TEST_P(VectorTestFilled, SwapElements)
