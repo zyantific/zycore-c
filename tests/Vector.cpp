@@ -29,6 +29,8 @@
  * @brief   Tests the `ZyanVector` implementation.
  */
 
+#include <iterator>
+#include <map>
 #include <stdlib.h>
 #include <gtest/gtest.h>
 #include <Zycore/Comparison.h>
@@ -251,28 +253,33 @@ TEST(VectorTest, TestGrowingAndShrinking)
     ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 0,
         reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL)), ZYAN_STATUS_SUCCESS);
 
-    for (ZyanU64 i = 0; i < 100; ++i)
+    // The capacity while the vector grows, by the smallest size that has it
+    const std::map<ZyanUSize, ZyanUSize> growing =
     {
-        ZyanUSize expected_capacity = vector.capacity;
-        if (expected_capacity < (i + 1))
-        {
-            expected_capacity = (expected_capacity + 1) * vector.growth_factor;
-        }
-        ASSERT_EQ(ZyanVectorPushBack(&vector, &i), ZYAN_STATUS_SUCCESS);
-        ASSERT_EQ(vector.capacity, expected_capacity);
+        { 1, 1 }, { 2, 4 }, { 5, 10 }, { 11, 22 }, { 23, 46 }, { 47, 94 }, { 95, 190 }
+    };
+    for (ZyanUSize size = 1; size <= 100; ++size)
+    {
+        const ZyanU64 element = size;
+        ASSERT_EQ(ZyanVectorPushBack(&vector, &element), ZYAN_STATUS_SUCCESS);
+
+        ZyanUSize capacity;
+        ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+        ASSERT_EQ(capacity, std::prev(growing.upper_bound(size))->second) << "size " << size;
     }
 
-    for (ZyanU64 i = 100; i > 0; --i)
+    // The capacity while the vector shrinks, by the largest size that has it
+    const std::map<ZyanUSize, ZyanUSize> shrinking =
     {
-        const auto index = static_cast<ZyanUSize>(i - 1);
+        { 0, 1 }, { 2, 4 }, { 5, 10 }, { 11, 22 }, { 23, 46 }, { 47, 94 }, { 99, 190 }
+    };
+    for (ZyanUSize size = 100; size-- > 0;)
+    {
+        ASSERT_EQ(ZyanVectorDelete(&vector, size), ZYAN_STATUS_SUCCESS);
 
-        ZyanUSize expected_capacity = vector.capacity;
-        if ((vector.shrink_threshold != 0) && (index * vector.shrink_threshold < vector.capacity))
-        {
-            expected_capacity = ZYAN_MAX(1, (ZyanUSize)(index * vector.growth_factor));
-        }
-        ASSERT_EQ(ZyanVectorDelete(&vector, index), ZYAN_STATUS_SUCCESS);
-        ASSERT_EQ(vector.capacity, expected_capacity);
+        ZyanUSize capacity;
+        ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+        ASSERT_EQ(capacity, shrinking.lower_bound(size)->second) << "size " << size;
     }
 
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
