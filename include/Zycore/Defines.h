@@ -181,10 +181,18 @@
 #   define ZYAN_ARCHITECTURE_WIDTH 32
 #elif defined(__EMSCRIPTEN__) || defined(__wasm__) || defined(__WASM__)
 #   define ZYAN_WASM
-#   define ZYAN_ARCHITECTURE_WIDTH 32
+#   if defined(__wasm64__)
+#       define ZYAN_ARCHITECTURE_WIDTH 64
+#   else
+#       define ZYAN_ARCHITECTURE_WIDTH 32
+#   endif
 #elif defined(__loongarch__)
 #   define ZYAN_LOONGARCH
-#   define ZYAN_ARCHITECTURE_WIDTH 64
+#   if __loongarch_grlen == 32
+#       define ZYAN_ARCHITECTURE_WIDTH 32
+#   else
+#       define ZYAN_ARCHITECTURE_WIDTH 64
+#   endif
 #elif defined(__powerpc64__) || defined(__ppc64__)
 #   define ZYAN_PPC64
 #   define ZYAN_ARCHITECTURE_WIDTH 64
