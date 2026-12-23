@@ -31,6 +31,7 @@
 
 #include <iterator>
 #include <map>
+#include <stdint.h>
 #include <stdlib.h>
 #include <gtest/gtest.h>
 #include <Zycore/Comparison.h>
@@ -344,6 +345,36 @@ TEST(VectorTest, FailedShrinkDestroysElementsOnce)
     EXPECT_EQ(ZyanVectorClear(&vector), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
     EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(count, static_cast<ZyanUSize>(8));
+}
+
+TEST(VectorTest, ReserveRejectsWrappedSize)
+{
+    static const ZyanU64 elements[2] =
+    {
+        1, 2
+    };
+
+    ZyanVector vector;
+    ASSERT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), 2, nullptr), ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanVectorInsertRange(&vector, 0, &elements, ZYAN_ARRAY_LENGTH(elements)),
+        ZYAN_STATUS_SUCCESS);
+
+    EXPECT_EQ(ZyanVectorReserve(&vector, SIZE_MAX / 8 + 2), ZYAN_STATUS_NOT_ENOUGH_MEMORY);
+
+    ZyanUSize capacity;
+    ASSERT_EQ(ZyanVectorGetCapacity(&vector, &capacity), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(capacity, static_cast<ZyanUSize>(2));
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 0), 1);
+    EXPECT_EQ(ZYAN_VECTOR_GET(ZyanU64, &vector, 1), 2);
+
+    EXPECT_EQ(ZyanVectorDestroy(&vector), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(VectorTest, InitRejectsWrappedSize)
+{
+    ZyanVector vector;
+    EXPECT_EQ(ZyanVectorInit(&vector, sizeof(ZyanU64), SIZE_MAX / 8 + 2, nullptr),
+        ZYAN_STATUS_NOT_ENOUGH_MEMORY);
 }
 
 TEST(VectorTest, FailedShrinkKeepsSizeWithoutDestructor)

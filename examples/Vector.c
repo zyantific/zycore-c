@@ -270,6 +270,11 @@ static ZyanStatus AllocatorAllocate(ZyanAllocator* allocator, void** p, ZyanUSiz
 
     ZYAN_UNUSED(allocator);
 
+    if (n > (ZyanUSize)-1 / element_size)
+    {
+        return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+    }
+
     *p = ZYAN_MALLOC(element_size * n);
     if (!*p)
     {
@@ -288,6 +293,11 @@ static ZyanStatus AllocatorReallocate(ZyanAllocator* allocator, void** p, ZyanUS
     ZYAN_ASSERT(n);
 
     ZYAN_UNUSED(allocator);
+
+    if (n > (ZyanUSize)-1 / element_size)
+    {
+        return ZYAN_STATUS_NOT_ENOUGH_MEMORY;
+    }
 
     void* const x = ZYAN_REALLOC(*p, element_size * n);
     if (!x)
