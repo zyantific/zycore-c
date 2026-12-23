@@ -29,7 +29,7 @@
  * @brief   Tests the `ZyanVector` implementation.
  */
 
-#include <time.h>
+#include <stdlib.h>
 #include <gtest/gtest.h>
 #include <Zycore/Comparison.h>
 #include <Zycore/Vector.h>
@@ -524,8 +524,8 @@ INSTANTIATE_TEST_SUITE_P(Param, VectorTestFilled, ::testing::Values(false, true)
 
 int main(int argc, char **argv)
 {
-    time_t t;
-    srand(static_cast<unsigned>(time(&t)));
+    // A constant seed repeats the elements of `BinarySearch` in each run
+    srand(1337);
 
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
