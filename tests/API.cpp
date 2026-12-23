@@ -31,6 +31,7 @@
 
 #include <gtest/gtest.h>
 #include <Zycore/API/Memory.h>
+#include <Zycore/API/Process.h>
 
 /* ============================================================================================== */
 /* Tests                                                                                          */
@@ -43,6 +44,19 @@
 TEST(MemoryTest, AllocationGranularityIsMultipleOfPageSize)
 {
     EXPECT_EQ(ZyanMemoryGetSystemAllocationGranularity() % ZyanMemoryGetSystemPageSize(), 0u);
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+/* Process                                                                                        */
+/* ---------------------------------------------------------------------------------------------- */
+
+TEST(ProcessTest, FlushAcceptsAddressInsidePage)
+{
+    // At most one of two neighboring bytes starts a page
+    ZyanU8 buffer[2] = { 0, 0 };
+
+    EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[0], 1), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(ZyanProcessFlushInstructionCache(&buffer[1], 1), ZYAN_STATUS_SUCCESS);
 }
 
 /* ---------------------------------------------------------------------------------------------- */

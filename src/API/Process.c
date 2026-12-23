@@ -35,9 +35,7 @@
 #else
 #      include <windows.h>
 #endif
-#elif defined(ZYAN_POSIX)
-#   include <sys/mman.h>
-#else
+#elif !defined(ZYAN_POSIX)
 #   error "Unsupported platform detected"
 #endif
 
@@ -58,12 +56,16 @@ ZyanStatus ZyanProcessFlushInstructionCache(void* address, ZyanUSize size)
         return ZYAN_STATUS_BAD_SYSTEMCALL;
     }
 
+#elif defined(ZYAN_WASM)
+
+    // A WebAssembly module cannot execute memory that it wrote, and LLVM rejects the builtin below
+    // for such a target
+    ZYAN_UNUSED(address);
+    ZYAN_UNUSED(size);
+
 #elif defined(ZYAN_POSIX)
 
-    if (msync(address, size, MS_SYNC | MS_INVALIDATE))
-    {
-        return ZYAN_STATUS_BAD_SYSTEMCALL;
-    }
+    __builtin___clear_cache((char*)address, (char*)address + size);
 
 #endif
 
