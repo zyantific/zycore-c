@@ -200,9 +200,8 @@ TEST(ListTest, CustomBufferCapacity)
 
     // The stride of a node is three pointers, and the fourth node ends one byte behind the 11th
     // pointer
-    ASSERT_EQ(ZyanListInitCustomBuffer(&list, sizeof(ZyanU8),
-        reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL), buffer, 11 * sizeof(void*) + 1),
-        ZYAN_STATUS_SUCCESS);
+    ASSERT_EQ(ZyanListInitCustomBuffer(&list, sizeof(ZyanU8), nullptr, buffer,
+        11 * sizeof(void*) + 1), ZYAN_STATUS_SUCCESS);
     ASSERT_EQ(ZyanListPushBack(&list, &element), ZYAN_STATUS_SUCCESS);
     ASSERT_EQ(ZyanListPushBack(&list, &element), ZYAN_STATUS_SUCCESS);
     ASSERT_EQ(ZyanListPushBack(&list, &element), ZYAN_STATUS_SUCCESS);
@@ -216,8 +215,7 @@ TEST(ListTest, CustomBufferAlignsNodes)
     void* buffer[9];
     const ZyanU8 element = 0xAB;
 
-    ASSERT_EQ(ZyanListInitCustomBuffer(&list, sizeof(ZyanU8),
-        reinterpret_cast<ZyanMemberProcedure>(ZYAN_NULL), buffer, sizeof(buffer)),
+    ASSERT_EQ(ZyanListInitCustomBuffer(&list, sizeof(ZyanU8), nullptr, buffer, sizeof(buffer)),
         ZYAN_STATUS_SUCCESS);
     ASSERT_EQ(ZyanListPushBack(&list, &element), ZYAN_STATUS_SUCCESS);
     ASSERT_EQ(ZyanListPushBack(&list, &element), ZYAN_STATUS_SUCCESS);
