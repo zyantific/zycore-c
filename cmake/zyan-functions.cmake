@@ -24,8 +24,7 @@ endfunction ()
 
 function (zyan_set_source_group target)
     if (ZYAN_DEV_MODE)
-        if (((CMAKE_MAJOR_VERSION GREATER 3) OR (CMAKE_MAJOR_VERSION EQUAL 3)) AND
-            ((CMAKE_MINOR_VERSION GREATER 8) OR (CMAKE_MINOR_VERSION EQUAL 8)))
+        if (CMAKE_VERSION VERSION_GREATER_EQUAL "3.8")
             # Mirror directory structure in project files
             get_property("TARGET_SOURCE_FILES" TARGET "${target}" PROPERTY SOURCES)
             source_group(TREE "${CMAKE_CURRENT_LIST_DIR}" FILES ${TARGET_SOURCE_FILES})
