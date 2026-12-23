@@ -29,6 +29,7 @@
  * @brief   Tests the `ZyanString` implementation.
  */
 
+#include <cstddef>
 #include <string>
 
 #include <gtest/gtest.h>
@@ -107,6 +108,27 @@ static ZyanStatus AllocatorDeallocate(
 /* ---------------------------------------------------------------------------------------------- */
 /* Strings and views                                                                              */
 /* ---------------------------------------------------------------------------------------------- */
+
+// A zeroed view that `ZyanStringViewInsideBuffer` fills
+static ZyanStringView ViewOf(const char* text)
+{
+    ZyanStringView view = {};
+    EXPECT_EQ(ZyanStringViewInsideBuffer(&view, text), ZYAN_STATUS_SUCCESS);
+
+    return view;
+}
+
+// A string with the content `text` that `ZyanStringDuplicateCustomBuffer` creates in the `buffer`
+// of the caller
+template <std::size_t N>
+static ZyanString FixedString(char (&buffer)[N], const char* text)
+{
+    ZyanString string = {};
+    const ZyanStringView view = ViewOf(text);
+    EXPECT_EQ(ZyanStringDuplicateCustomBuffer(&string, &view, buffer, N), ZYAN_STATUS_SUCCESS);
+
+    return string;
+}
 
 // The characters up to the size of the string. Expects the character at the size to be the
 // terminator, so a text that goes on behind the size fails the test
@@ -201,6 +223,20 @@ TEST(StringTest, AppendFormatGrowsWithoutSpareCapacity)
         ZYAN_STATUS_SUCCESS);
     EXPECT_EQ(TextOf(string), "0123456789012345678901234567890123456789");
     EXPECT_EQ(ZyanStringDestroy(&string), ZYAN_STATUS_SUCCESS);
+}
+
+TEST(StringTest, AppendFormatKeepsTheTextOfAFullBuffer)
+{
+    char buffer_fits[8];
+    ZyanString fits = FixedString(buffer_fits, "ab");
+    EXPECT_EQ(ZyanStringAppendFormat(&fits, "%s", "cdefg"), ZYAN_STATUS_SUCCESS);
+    EXPECT_EQ(TextOf(fits), "abcdefg");
+
+    char buffer_full[8];
+    ZyanString full = FixedString(buffer_full, "ab");
+    EXPECT_EQ(ZyanStringAppendFormat(&full, "%s", "cdefgh"),
+        ZYAN_STATUS_INSUFFICIENT_BUFFER_SIZE);
+    EXPECT_EQ(TextOf(full), "ab");
 }
 
 /* ---------------------------------------------------------------------------------------------- */

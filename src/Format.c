@@ -395,6 +395,9 @@ ZyanStatus ZyanStringAppendFormat(ZyanString* string, const char* format, ...)
     const ZyanStatus status = ZyanStringResize(string, string->vector.size + w - 1);
     if (!ZYAN_SUCCESS(status))
     {
+        // The first pass wrote the start of the text over the terminator
+        ZYCORE_STRING_NULLTERMINATE(string);
+
         ZYAN_VA_END(arglist_copy);
         return status;
     }
