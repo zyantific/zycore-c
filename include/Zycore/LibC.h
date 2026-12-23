@@ -397,10 +397,15 @@ ZYAN_INLINE int ZYAN_STRNCMP(const char* s1, const char* s2, ZyanUSize n)
 {
     while (n--)
     {
-        if (*s1++ != *s2++)
+        if (*s1 != *s2)
         {
-            return *(unsigned char*)(s1 - 1) - *(unsigned char*)(s2 - 1);
+            return *(const ZyanU8*)s1 - *(const ZyanU8*)s2;
         }
+        if (!*s1)
+        {
+            return 0;
+        }
+        s1++, s2++;
     }
     return 0;
 }
@@ -460,13 +465,13 @@ ZYAN_INLINE ZyanUSize ZYAN_STRSPN(const char* s1, const char* s2)
 ZYAN_INLINE char* ZYAN_STRSTR(const char* s1, const char* s2)
 {
     const ZyanUSize n = ZYAN_STRLEN(s2);
-    while (*s1)
+    do
     {
-        if (!ZYAN_MEMCMP(s1++, s2, n))
+        if (!ZYAN_MEMCMP(s1, s2, n))
         {
-            return (char*)(s1 - 1);
+            return (char*)s1;
         }
-    }
+    } while (*s1++);
     return 0;
 }
 

@@ -31,6 +31,15 @@ if tests_req
     protocol: 'gtest',
   )
   test(
+    'libc',
+    executable(
+      'test_libc',
+      'LibC.cpp',
+      dependencies: [gtest_dep, zycore_dep],
+    ),
+    protocol: 'gtest',
+  )
+  test(
     'macros',
     executable(
       'test_macros',
