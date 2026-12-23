@@ -114,7 +114,7 @@ ZyanStatus ZyanTerminalIsTTY(ZyanStandardStream stream)
         file = _fileno(ZYAN_STDERR);
         break;
     default:
-        ZYAN_UNREACHABLE;
+        return ZYAN_STATUS_INVALID_ARGUMENT;
     }
     if (file < 0)
     {
@@ -133,7 +133,7 @@ ZyanStatus ZyanTerminalIsTTY(ZyanStandardStream stream)
         file = STDERR_FILENO;
         break;
     default:
-        ZYAN_UNREACHABLE;
+        return ZYAN_STATUS_INVALID_ARGUMENT;
     }
 #endif
 

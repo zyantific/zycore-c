@@ -105,13 +105,12 @@ ZyanStatus ZyanThreadGetCurrentThread(ZyanThread* thread)
     return ZYAN_STATUS_SUCCESS;
 }
 
-ZYAN_STATIC_ASSERT(sizeof(ZyanThreadId) <= sizeof(ZyanU64));
+ZYAN_STATIC_ASSERT(sizeof(pthread_t) <= sizeof(ZyanUPointer));
 ZyanStatus ZyanThreadGetCurrentThreadId(ZyanThreadId* thread_id)
 {
-    // TODO: Use `pthread_getthreadid_np` on platforms where it is available
-
-    pthread_t ptid = pthread_self();
-    *thread_id = *(ZyanThreadId*)ptid;
+    // `pthread_t` is an integer on some platforms and a pointer on others, and GCC warns about a
+    // direct cast of a 32-bit pointer to the 64-bit id
+    *thread_id = (ZyanThreadId)(ZyanUPointer)pthread_self();
 
     return ZYAN_STATUS_SUCCESS;
 }

@@ -26,7 +26,7 @@
 
 /**
  * @file
- * Master include file, including everything else.
+ * Provides the version macros of Zycore and the `ZycoreGetVersion` function.
  */
 
 #ifndef ZYCORE_H

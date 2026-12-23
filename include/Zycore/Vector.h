@@ -121,14 +121,14 @@ typedef struct ZyanVector_
  */
 #define ZYAN_VECTOR_INITIALIZER \
     { \
-        /* allocator        */ ZYAN_NULL, \
+        /* allocator        */ 0, \
         /* growth_factor    */ 0, \
         /* shrink_threshold */ 0, \
         /* size             */ 0, \
         /* capacity         */ 0, \
         /* element_size     */ 0, \
-        /* destructor       */ ZYAN_NULL, \
-        /* data             */ ZYAN_NULL \
+        /* destructor       */ 0, \
+        /* data             */ 0 \
     }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -184,6 +184,21 @@ typedef struct ZyanVector_
  * @param   item_name   The name of the iterator item.
  * @param   body        The body to execute for each item in the vector.
  */
+#ifdef __cplusplus
+#define ZYAN_VECTOR_FOREACH_MUTABLE(type, vector, item_name, body) \
+    { \
+        const ZyanUSize ZYAN_MACRO_CONCAT_EXPAND(size_d50d3303, item_name) = (vector)->size; \
+        for (ZyanUSize ZYAN_MACRO_CONCAT_EXPAND(i_bfd62679, item_name) = 0; \
+            ZYAN_MACRO_CONCAT_EXPAND(i_bfd62679, item_name) < \
+            ZYAN_MACRO_CONCAT_EXPAND(size_d50d3303, item_name); \
+            ++ZYAN_MACRO_CONCAT_EXPAND(i_bfd62679, item_name)) \
+        { \
+            type* const item_name = (type*)ZyanVectorGetMutable(vector, \
+                ZYAN_MACRO_CONCAT_EXPAND(i_bfd62679, item_name)); \
+            body \
+        } \
+    }
+#else
 #define ZYAN_VECTOR_FOREACH_MUTABLE(type, vector, item_name, body) \
     { \
         const ZyanUSize ZYAN_MACRO_CONCAT_EXPAND(size_d50d3303, item_name) = (vector)->size; \
@@ -197,6 +212,7 @@ typedef struct ZyanVector_
             body \
         } \
     }
+#endif
 
 /* ---------------------------------------------------------------------------------------------- */
 

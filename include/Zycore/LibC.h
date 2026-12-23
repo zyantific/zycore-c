@@ -249,7 +249,7 @@ ZYAN_INLINE void* ZYAN_MEMCHR(const void* str, int c, ZyanUSize n)
 
 ZYAN_INLINE int ZYAN_MEMCMP(const void* s1, const void* s2, ZyanUSize n)
 {
-    const ZyanU8* p1 = s1, *p2 = s2;
+    const ZyanU8* p1 = (const ZyanU8*)s1, *p2 = (const ZyanU8*)s2;
     while (n--)
     {
         if (*p1 != *p2)
@@ -263,8 +263,8 @@ ZYAN_INLINE int ZYAN_MEMCMP(const void* s1, const void* s2, ZyanUSize n)
 
 ZYAN_INLINE void* ZYAN_MEMCPY(void* dst, const void* src, ZyanUSize n)
 {
-    volatile ZyanU8* dp = dst;
-    const ZyanU8* sp = src;
+    volatile ZyanU8* dp = (volatile ZyanU8*)dst;
+    const ZyanU8* sp = (const ZyanU8*)src;
     while (n--)
     {
         *dp++ = *sp++;
@@ -274,8 +274,8 @@ ZYAN_INLINE void* ZYAN_MEMCPY(void* dst, const void* src, ZyanUSize n)
 
 ZYAN_INLINE void* ZYAN_MEMMOVE(void* dst, const void* src, ZyanUSize n)
 {
-    volatile ZyanU8* pd = dst;
-    const ZyanU8* ps = src;
+    volatile ZyanU8* pd = (volatile ZyanU8*)dst;
+    const ZyanU8* ps = (const ZyanU8*)src;
     if (ps < pd)
     {
         for (pd += n, ps += n; n--;)
@@ -294,7 +294,7 @@ ZYAN_INLINE void* ZYAN_MEMMOVE(void* dst, const void* src, ZyanUSize n)
 
 ZYAN_INLINE void* ZYAN_MEMSET(void* dst, int val, ZyanUSize n)
 {
-    volatile ZyanU8* p = dst;
+    volatile ZyanU8* p = (volatile ZyanU8*)dst;
     while (n--)
     {
         *p++ = (unsigned char)val;
@@ -336,12 +336,8 @@ ZYAN_INLINE int ZYAN_STRCMP(const char* s1, const char* s2)
 
 ZYAN_INLINE int ZYAN_STRCOLL(const char *s1, const char *s2)
 {
-    // TODO: Implement
-
-    ZYAN_UNUSED(s1);
-    ZYAN_UNUSED(s2);
-
-    return 0;
+    // Without a libc, the "C" locale is the only one, and it collates like `strcmp`
+    return ZYAN_STRCMP(s1, s2);
 }
 
 ZYAN_INLINE char* ZYAN_STRCPY(char* dest, const char* src)
@@ -395,14 +391,11 @@ ZYAN_INLINE char* ZYAN_STRNCAT(char* dest, const char* src, ZyanUSize n)
 
 ZYAN_INLINE int ZYAN_STRNCMP(const char* s1, const char* s2, ZyanUSize n)
 {
-    while (n--)
+    while (n && *s1 && (*s1 == *s2))
     {
-        if (*s1++ != *s2++)
-        {
-            return *(unsigned char*)(s1 - 1) - *(unsigned char*)(s2 - 1);
-        }
+        s1++, s2++, n--;
     }
-    return 0;
+    return n ? *(const ZyanU8*)s1 - *(const ZyanU8*)s2 : 0;
 }
 
 ZYAN_INLINE char* ZYAN_STRNCPY(char* dest, const char* src, ZyanUSize n)
@@ -460,13 +453,13 @@ ZYAN_INLINE ZyanUSize ZYAN_STRSPN(const char* s1, const char* s2)
 ZYAN_INLINE char* ZYAN_STRSTR(const char* s1, const char* s2)
 {
     const ZyanUSize n = ZYAN_STRLEN(s2);
-    while (*s1)
+    do
     {
-        if (!ZYAN_MEMCMP(s1++, s2, n))
+        if (!ZYAN_MEMCMP(s1, s2, n))
         {
-            return (char*)(s1 - 1);
+            return (char*)s1;
         }
-    }
+    } while (*s1++);
     return 0;
 }
 

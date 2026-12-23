@@ -37,7 +37,7 @@
 /* ============================================================================================== */
 
 /**
- * Concatenates two values using the stringify operator (`##`).
+ * Concatenates two values using the token-pasting operator (`##`).
  *
  * @param   x   The first value.
  * @param   y   The second value.
@@ -47,7 +47,7 @@
 #define ZYAN_MACRO_CONCAT(x, y) x ## y
 
 /**
- * Concatenates two values using the stringify operator (`##`) and expands the value to
+ * Concatenates two values using the token-pasting operator (`##`) and expands the value to
  *          be used in another macro.
  *
  * @param   x   The first value.
@@ -115,6 +115,7 @@
 #   define ZYAN_WINDOWS
 #elif defined(__EMSCRIPTEN__)
 #   define ZYAN_EMSCRIPTEN
+#   define ZYAN_POSIX
 #elif defined(__wasi__) || defined(__WASI__)
 // via: https://reviews.llvm.org/D57155
 #   define ZYAN_WASI
@@ -152,10 +153,11 @@
 /* Kernel mode detection                                                                          */
 /* ============================================================================================== */
 
+// GNU/kFreeBSD defines `__FreeBSD_kernel__` in user code too, and it defines no `__FreeBSD__`.
 #if (defined(ZYAN_WINDOWS) && defined(_KERNEL_MODE)) || \
     (defined(ZYAN_APPLE) && defined(KERNEL)) || \
     (defined(ZYAN_LINUX) && defined(__KERNEL__)) || \
-    (defined(__FreeBSD_kernel__))
+    ((defined(ZYAN_FREEBSD) || defined(__FreeBSD_kernel__)) && defined(_KERNEL))
 #   define ZYAN_KERNEL
 #else
 #   define ZYAN_USER
@@ -179,10 +181,18 @@
 #   define ZYAN_ARCHITECTURE_WIDTH 32
 #elif defined(__EMSCRIPTEN__) || defined(__wasm__) || defined(__WASM__)
 #   define ZYAN_WASM
-#   define ZYAN_ARCHITECTURE_WIDTH 32
+#   if defined(__wasm64__)
+#       define ZYAN_ARCHITECTURE_WIDTH 64
+#   else
+#       define ZYAN_ARCHITECTURE_WIDTH 32
+#   endif
 #elif defined(__loongarch__)
 #   define ZYAN_LOONGARCH
-#   define ZYAN_ARCHITECTURE_WIDTH 64
+#   if __loongarch_grlen == 32
+#       define ZYAN_ARCHITECTURE_WIDTH 32
+#   else
+#       define ZYAN_ARCHITECTURE_WIDTH 64
+#   endif
 #elif defined(__powerpc64__) || defined(__ppc64__)
 #   define ZYAN_PPC64
 #   define ZYAN_ARCHITECTURE_WIDTH 64
@@ -208,8 +218,6 @@
 #   define ZYAN_SPARC
 #elif defined(__mips__)
 #   define ZYAN_MIPS
-#else
-#   error "Unsupported architecture detected"
 #endif
 
 #if !defined(ZYAN_ARCHITECTURE_WIDTH)
@@ -385,7 +393,19 @@
 /**
  * Runtime debug assertion.
  */
-#if defined(ZYAN_NO_LIBC)
+#if defined(ZYAN_NO_LIBC) && defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL) && defined(ZYAN_DEBUG)
+    // Declared here, because a build with `/kernel` can lack `<wdm.h>` of the Windows Driver Kit.
+    // The code 7, here and in `ZYAN_UNREACHABLE`, is `FAST_FAIL_FATAL_APP_EXIT` of `<winnt.h>`,
+    // which this build does not include.
+#   if defined(__cplusplus)
+    extern "C" {
+#   endif
+        __declspec(noreturn) void __fastfail(unsigned int);
+#   if defined(__cplusplus)
+    }
+#   endif
+#   define ZYAN_ASSERT(condition) ((condition) ? (void)0 : __fastfail(7))
+#elif defined(ZYAN_NO_LIBC)
 #   define ZYAN_ASSERT(condition) (void)(condition)
 #elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
 #   include <wdm.h>
@@ -427,7 +447,7 @@
 #   elif defined(ZYAN_ICC)
 #       ifdef ZYAN_WINDOWS
 #           include <stdlib.h> // "missing return statement" workaround
-#           define ZYAN_UNREACHABLE __assume(0); (void)abort()
+#           define ZYAN_UNREACHABLE do { __assume(0); abort(); } while (0)
 #       else
 #           define ZYAN_UNREACHABLE __builtin_unreachable()
 #       endif
@@ -436,13 +456,13 @@
 #   else
 #       define ZYAN_UNREACHABLE for(;;)
 #   endif
+#elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
+#   define ZYAN_UNREACHABLE __fastfail(7)
 #elif defined(ZYAN_NO_LIBC)
 #   define ZYAN_UNREACHABLE for(;;)
-#elif defined(ZYAN_WINDOWS) && defined(ZYAN_KERNEL)
-#   define ZYAN_UNREACHABLE { __fastfail(0); for(;;){} }
 #else
 #   include <stdlib.h>
-#   define ZYAN_UNREACHABLE { assert(0); abort(); }
+#   define ZYAN_UNREACHABLE do { assert(0); abort(); } while (0)
 #endif
 
 /* ============================================================================================== */
@@ -574,6 +594,10 @@
  */
 #define ZYAN_IS_ALIGNED_TO(x, align) (((x) & ((align) - 1)) == 0)
 
+// The masks of the two macros below hold `(1 ? 0 : +(x))`, a zero in the promoted type of `x` that
+// does not evaluate `x`. It gives the mask the common type of `x` and `align` before `~` inverts
+// it, so an unsigned `align` that is narrower than `x` clears no upper bit of `x`.
+
 /**
  * Aligns the value to the nearest given alignment boundary (by rounding it up).
  *
@@ -584,7 +608,7 @@
  *
  * Note that this macro only works for powers of 2.
  */
-#define ZYAN_ALIGN_UP(x, align) (((x) + (align) - 1) & ~((align) - 1))
+#define ZYAN_ALIGN_UP(x, align) (((x) + (align) - 1) & ~((1 ? 0 : +(x)) + (align) - 1))
 
 /**
  * Aligns the value to the nearest given alignment boundary (by rounding it down).
@@ -596,7 +620,7 @@
  *
  * Note that this macro only works for powers of 2.
  */
-#define ZYAN_ALIGN_DOWN(x, align) (((x) - 1) & ~((align) - 1))
+#define ZYAN_ALIGN_DOWN(x, align) ((x) & ~((1 ? 0 : +(x)) + (align) - 1))
 
 /**
  * Divide the 64bit integer value by the given divisor.
@@ -625,7 +649,8 @@
  * @return  `ZYAN_TRUE`, if the bit at index `b` is required to present the ordinal value `n` or
  *          `ZYAN_FALSE`, if not.
  *
- * Note that this macro always returns `ZYAN_FALSE` for `n == 0`.
+ * Note that this macro always returns `ZYAN_FALSE` for `n == 0` and only works for values that fit
+ * in 32 bits.
  */
 #define ZYAN_NEEDS_BIT(n, b) (((unsigned long)(n) >> (b)) > 0)
 
@@ -636,7 +661,7 @@
  *
  * @return  The number of bits required to represent the ordinal value `n`.
  *
- * Note that this macro returns `0` for `n == 0`.
+ * Note that this macro returns `0` for `n == 0` and only works for values that fit in 32 bits.
  */
 #define ZYAN_BITS_TO_REPRESENT(n) \
     ( \

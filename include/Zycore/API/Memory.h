@@ -46,6 +46,10 @@
 #   error "Unsupported platform detected"
 #endif
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 /* ============================================================================================== */
 /* Enums and types                                                                                */
 /* ============================================================================================== */
@@ -92,8 +96,9 @@ ZYCORE_EXPORT ZyanU32 ZyanMemoryGetSystemPageSize(void);
 /**
  * Returns the system allocation granularity.
  *
- * The system allocation granularity specifies the minimum amount of bytes which can be allocated
- * at a specific address by a single call of `ZyanMemoryVirtualAlloc`.
+ * The system allocation granularity is the alignment of the base address of a region that the
+ * allocation function of the system reserves (`VirtualAlloc` on Windows, `mmap` on POSIX
+ * platforms).
  *
  * This value is typically 64KiB on Windows systems and equal to the page size on most POSIX
  * platforms.
@@ -119,10 +124,14 @@ ZYCORE_EXPORT ZyanStatus ZyanMemoryVirtualProtect(void* address, ZyanUSize size,
     ZyanMemoryPageProtection protection);
 
 /**
- * Releases one or more memory pages starting at the given address.
+ * Releases a memory region.
  *
- * @param   address The start address aligned to a page boundary.
- * @param   size    The size.
+ * @param   address The base address of the region, as the allocation function of the system
+ *                  returned it (`VirtualAlloc` on Windows, `mmap` on POSIX platforms).
+ * @param   size    The full size of the region.
+ *
+ * Windows releases the whole reservation that starts at `address` and ignores `size`. POSIX
+ * platforms unmap the range of `size` bytes at `address`.
  *
  * @return  A zyan status code.
  */
@@ -131,6 +140,10 @@ ZYCORE_EXPORT ZyanStatus ZyanMemoryVirtualFree(void* address, ZyanUSize size);
 /* ---------------------------------------------------------------------------------------------- */
 
 /* ============================================================================================== */
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* ZYAN_NO_LIBC */
 

@@ -46,7 +46,7 @@ extern "C" {
 /* Pointer sized                                                                                  */
 /* ---------------------------------------------------------------------------------------------- */
 
-#if defined(ZYAN_X86)
+#if ZYAN_ARCHITECTURE_WIDTH == 32
 
 ZYAN_INLINE ZyanUPointer ZyanAtomicCompareExchange(ZyanAtomicPointer* destination,
     ZyanUPointer comparand, ZyanUPointer value)
@@ -64,7 +64,7 @@ ZYAN_INLINE ZyanUPointer ZyanAtomicDecrement(ZyanAtomicPointer* destination)
     return (ZyanUPointer)ZyanAtomicDecrement32((ZyanAtomic32*)destination);
 }
 
-#elif defined(ZYAN_X64)
+#else
 
 ZYAN_INLINE ZyanUPointer ZyanAtomicCompareExchange(ZyanAtomicPointer* destination,
     ZyanUPointer comparand, ZyanUPointer value)
@@ -82,8 +82,6 @@ ZYAN_INLINE ZyanUPointer ZyanAtomicDecrement(ZyanAtomicPointer* destination)
     return (ZyanUPointer)ZyanAtomicDecrement64((ZyanAtomic64*)destination);
 }
 
-#else
-#   error "Unsupported architecture detected"
 #endif
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -120,12 +118,12 @@ ZYAN_INLINE ZyanU64 ZyanAtomicCompareExchange64(ZyanAtomic64* destination,
 
 ZYAN_INLINE ZyanU64 ZyanAtomicIncrement64(ZyanAtomic64* destination)
 {
-    return (ZyanU64)(_InterlockedIncrement64((volatile LONG64*)&(destination->value)));
+    return (ZyanU64)(InterlockedIncrement64((volatile LONG64*)&(destination->value)));
 }
 
 ZYAN_INLINE ZyanU64 ZyanAtomicDecrement64(ZyanAtomic64* destination)
 {
-    return (ZyanU64)(_InterlockedDecrement64((volatile LONG64*)&(destination->value)));
+    return (ZyanU64)(InterlockedDecrement64((volatile LONG64*)&(destination->value)));
 }
 
 /* ---------------------------------------------------------------------------------------------- */

@@ -179,13 +179,13 @@ typedef struct ZyanStringView_
             /* flags  */ 0, \
             /* vector */ \
             { \
-                /* allocator        */ ZYAN_NULL, \
+                /* allocator        */ 0, \
                 /* growth_factor    */ 1, \
                 /* shrink_threshold */ 0, \
                 /* size             */ sizeof(string), \
                 /* capacity         */ sizeof(string), \
                 /* element_size     */ sizeof(char), \
-                /* destructor       */ ZYAN_NULL, \
+                /* destructor       */ 0, \
                 /* data             */ (char*)(string) \
             } \
         } \
