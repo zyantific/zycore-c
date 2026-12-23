@@ -208,8 +208,6 @@
 #   define ZYAN_SPARC
 #elif defined(__mips__)
 #   define ZYAN_MIPS
-#else
-#   error "Unsupported architecture detected"
 #endif
 
 #if !defined(ZYAN_ARCHITECTURE_WIDTH)
