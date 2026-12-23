@@ -115,6 +115,7 @@
 #   define ZYAN_WINDOWS
 #elif defined(__EMSCRIPTEN__)
 #   define ZYAN_EMSCRIPTEN
+#   define ZYAN_POSIX
 #elif defined(__wasi__) || defined(__WASI__)
 // via: https://reviews.llvm.org/D57155
 #   define ZYAN_WASI
