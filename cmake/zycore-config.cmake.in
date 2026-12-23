@@ -11,7 +11,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/zyan-functions.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/zycore-targets.cmake")
 
-set_and_check(zycore_INCLUDE_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_INCLUDEDIR@")
-set_and_check(zycore_LIB_DIR "${PACKAGE_PREFIX_DIR}/@CMAKE_INSTALL_LIBDIR@")
+set_and_check(zycore_INCLUDE_DIR "@PACKAGE_CMAKE_INSTALL_INCLUDEDIR@")
+set_and_check(zycore_LIB_DIR "@PACKAGE_CMAKE_INSTALL_LIBDIR@")
 
 check_required_components(zycore)
